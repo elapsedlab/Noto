@@ -2,6 +2,8 @@
 
 **English** | [繁體中文](README.zh-TW.md)
 
+[![Tests](https://github.com/elapsedlab/noto/actions/workflows/test.yml/badge.svg)](https://github.com/elapsedlab/noto/actions/workflows/test.yml)
+
 **Noto = Note + Knowledge**: turn what you read into knowledge you can come back to and cite.
 
 Noto is an open-source Chrome extension (Manifest V3) for reading research papers and web articles with AI: explain, translate, summarize, ask questions, highlight key passages and explain figures, right on the PDF or page you are reading. You choose the model: a local Ollama / vLLM / LM Studio server, or OpenAI, Claude or a company endpoint. There is no backend; requests go straight from your browser to the model you configure.
@@ -99,6 +101,16 @@ When you add interface text, add the same key to both the `zh` and `en` tables i
 - Auto-highlight needs the model to quote the text verbatim and return JSON; small models hit fewer passages.
 - Extensions can't read Chrome's built-in PDF viewer, so AI features work in the Noto reader (use the button at the bottom left).
 - **Jump to source** relies on verbatim quotes; when the model paraphrases or translates a quote, Noto falls back to the page it cited.
+
+## Contributing
+
+No build step: load the repository folder as an unpacked extension. The tests run the real extension in Chrome against mock model servers:
+
+```bash
+cd tests && npm install && npm test
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the code layout, guidelines and the release process.
 
 ## License
 

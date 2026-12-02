@@ -2,6 +2,8 @@
 
 [English](README.md) | **繁體中文**
 
+[![Tests](https://github.com/elapsedlab/noto/actions/workflows/test.yml/badge.svg)](https://github.com/elapsedlab/noto/actions/workflows/test.yml)
+
 **Noto = Note + Knowledge**：把讀過的內容變成可以回頭查、可以引用的知識。
 
 Noto 是開源的 Chrome 擴充功能（Manifest V3），讓你在論文 PDF 與網頁文章上直接解釋、翻譯、摘要、提問、畫重點與解說圖表。模型由你決定：本機的 Ollama / vLLM / LM Studio，或 OpenAI、Claude、企業私有端點。沒有後端，請求直接從瀏覽器送到你設定的模型。
@@ -99,6 +101,16 @@ vendor/                PDF.js、KaTeX、Readability.js
 - 自動畫重點需要模型逐字引用原文並輸出 JSON，小模型的命中率較低。
 - Chrome 內建 PDF 檢視器無法被擴充功能讀取，AI 功能需在 Noto 閱讀器中使用（按左下角按鈕切換）。
 - 「跳至原文」靠模型逐字引用原文；模型改寫或翻譯了引用時，會退回跳到它標註的頁碼。
+
+## 參與開發
+
+不需要建置：直接把儲存庫資料夾當作未封裝的擴充功能載入。測試會在 Chrome 裡對模擬的模型伺服器實際操作擴充功能：
+
+```bash
+cd tests && npm install && npm test
+```
+
+程式碼位置、開發原則與發佈流程見 [CONTRIBUTING.zh-TW.md](CONTRIBUTING.zh-TW.md)。
 
 ## 授權
 

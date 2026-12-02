@@ -1,0 +1,19 @@
+name: Feature request / 功能建議
+description: An idea to make reading papers with Noto better · 讓 Noto 讀論文更好用的想法
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do? / 你想做到什麼？
+      description: The reading situation and what gets in the way. · 描述閱讀時的情境，以及目前卡住的地方。
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea / 你的想法
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds or other tools / 目前的替代做法或其他工具

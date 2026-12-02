@@ -1,0 +1,16 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+__MACOSX/
+.vscode/
+.idea/
+
+# Packaged builds and signing keys — never commit a .pem
+dist/
+*.zip
+*.crx
+*.pem
+
+# Tests
+node_modules/
+tests/output/
