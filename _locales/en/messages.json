@@ -1,0 +1,20 @@
+{
+  "extName": {
+    "message": "Noto — AI-Powered Paper Reading"
+  },
+  "extShortName": {
+    "message": "Noto"
+  },
+  "extDescription": {
+    "message": "Read papers with AI: explain, translate, summarize, ask and highlight. Use local models (Ollama, vLLM) or your own API."
+  },
+  "cmdMenu": {
+    "message": "Open the Noto menu"
+  },
+  "cmdDock": {
+    "message": "Toggle the AI window on the page"
+  },
+  "cmdTranslate": {
+    "message": "Toggle bilingual translation"
+  }
+}

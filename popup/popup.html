@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <title>Noto</title>
+  <link rel="stylesheet" href="../lib/ui.css">
+  <style>
+    body { width: 300px; background: var(--surface); }
+    .head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
+    .head img { width: 28px; height: 28px; border-radius: 7px; }
+    .head .t { min-width: 0; }
+    .brand { font: 700 15px/1.1 var(--serif); color: var(--accent); }
+    #doc { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 230px; }
+    menu { list-style: none; margin: 0; padding: 6px; }
+    menu button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; text-align: left; padding: 7px 9px; border-radius: 8px; }
+    menu button:hover:not(:disabled), menu button:focus-visible { background: var(--accent-bg); }
+    menu button:disabled { opacity: .45; cursor: default; }
+    menu button .ic { width: 20px; text-align: center; font-size: 15px; color: var(--accent); flex: none; }
+    menu button .lb { flex: 1; }
+    menu button kbd { font: 11px var(--mono); color: var(--ink-3); }
+    menu button.primary { background: var(--ink); color: var(--paper); }
+    menu button.primary .ic { color: #b9a2ff; }
+    menu button.primary:hover { background: var(--ink); opacity: .9; }
+    menu hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
+    #note { margin: 0 14px 6px; font-size: 12px; color: var(--ink-3); }
+    #note:empty { display: none; }
+    footer { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); background: var(--paper); }
+    footer select { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 7px; padding: 3px 6px; background: var(--surface); font-size: 12px; }
+    #model { font: 11px var(--mono); color: var(--ink-3); max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <img src="../icons/icon48.png" alt="">
+    <div class="t"><div class="brand">Noto</div><div id="doc">…</div></div>
+  </div>
+  <p id="note"></p>
+  <menu>
+    <li><button id="openReader" class="primary" hidden><span class="ic">▤</span><span class="lb" data-i18n="popup.openReader"></span></button></li>
+    <li><button id="dock"><span class="ic">✦</span><span class="lb" data-i18n="popup.dock"></span><kbd id="kDock"></kbd></button></li>
+    <li><button id="summary"><span class="ic">≡</span><span class="lb" data-i18n="popup.summary"></span></button></li>
+    <li><button id="highlight"><span class="ic">✎</span><span class="lb" data-i18n="popup.highlight"></span></button></li>
+    <li><button id="translate"><span class="ic">文</span><span class="lb" id="trLabel" data-i18n="popup.translate"></span><kbd id="kTr"></kbd></button></li>
+    <li><hr></li>
+    <li><button id="panel"><span class="ic">◧</span><span class="lb" data-i18n="popup.panel"></span></button></li>
+    <li><button id="local"><span class="ic">⇪</span><span class="lb" data-i18n="popup.local"></span></button></li>
+    <li><button id="settings"><span class="ic">⚙</span><span class="lb" data-i18n="common.settings"></span></button></li>
+  </menu>
+  <footer>
+    <select id="provider" data-i18n-aria="common.provider"></select>
+    <span id="model"></span>
+  </footer>
+  <script src="../lib/i18n.js"></script>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

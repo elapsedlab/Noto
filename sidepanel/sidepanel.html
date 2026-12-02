@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <title>Noto</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../lib/ui.css">
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header>
+    <div class="row">
+      <span class="brand">Noto</span>
+      <select id="provider" data-i18n-aria="common.provider"></select>
+      <button class="btn ghost sm" id="settings" data-i18n-title="common.settings" data-i18n-aria="common.settings">⚙</button>
+    </div>
+    <div class="row">
+      <input id="model" list="models" data-i18n-placeholder="sp.modelPh" data-i18n-aria="sp.model" spellcheck="false">
+      <datalist id="models"></datalist>
+    </div>
+    <div id="doc">
+      <div id="docTitle" data-i18n="sp.loading"></div>
+      <div id="docMeta" class="muted"></div>
+    </div>
+    <nav role="tablist">
+      <button role="tab" id="tabChat" aria-selected="true" data-i18n="sp.tabChat"></button>
+      <button role="tab" id="tabNotes" aria-selected="false"><span data-i18n="sp.tabNotes"></span> <span id="noteCount"></span></button>
+    </nav>
+  </header>
+
+  <main id="chatView">
+    <div id="quick"></div>
+    <div id="thread" aria-live="polite"></div>
+  </main>
+
+  <main id="notesView" hidden>
+    <div class="notesBar">
+      <button class="btn sm" id="exportNotes" data-i18n="sp.export"></button>
+      <button class="btn sm ghost" id="clearNotes" data-i18n="sp.clearAll"></button>
+    </div>
+    <div id="notes"></div>
+  </main>
+
+  <footer id="composer">
+    <div id="quoteChip" hidden><span id="quoteText"></span><button id="quoteClear" data-i18n-aria="sp.quoteClear">×</button></div>
+    <div class="inputRow">
+      <textarea id="input" rows="1" data-i18n-placeholder="sp.inputPh" data-i18n-title="sp.inputTip" data-i18n-aria="sp.inputAria"></textarea>
+      <button class="btn primary" id="send" data-i18n="sp.send"></button>
+      <button class="btn" id="stop" hidden data-i18n="sp.stop"></button>
+    </div>
+    <div class="foot">
+      <button class="btn ghost sm" id="reload" data-i18n="sp.reload" data-i18n-title="sp.reloadTip"></button>
+      <button class="btn ghost sm" id="clearChat" data-i18n="sp.clearChat"></button>
+    </div>
+  </footer>
+
+  <script src="../lib/i18n.js"></script>
+  <script src="../vendor/katex/katex.min.js"></script>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

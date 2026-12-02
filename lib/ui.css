@@ -1,0 +1,96 @@
+/* Shared look for Noto's own pages: ink-on-paper with one violet accent. */
+:root {
+  --paper: #fbfaf7;
+  --surface: #ffffff;
+  --ink: #1d2433;
+  --ink-2: #4a5568;
+  --ink-3: #8a93a3;
+  --line: #e6e2d9;
+  --accent: #7546d8;
+  --accent-bg: #f1ebff;
+  --danger: #b42318;
+  --ok: #17753a;
+  --radius: 10px;
+  --sans: -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif TC", "Songti TC", serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #151a24;
+    --surface: #1d2433;
+    --ink: #e8ebf1;
+    --ink-2: #b3bccb;
+    --ink-3: #7c8799;
+    --line: #2e3748;
+    --accent: #b9a2ff;
+    --accent-bg: #2a2142;
+    --danger: #ff8a7a;
+    --ok: #6fd596;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { font: 14px/1.6 var(--sans); color: var(--ink); background: var(--paper); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 5px 11px; line-height: 1.4; }
+.btn:hover { border-color: var(--ink-3); }
+.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.primary:hover { opacity: .88; }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--ink-2); }
+.btn.ghost:hover { background: var(--accent-bg); color: var(--ink); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.sm { padding: 2px 8px; font-size: 12px; }
+
+/* Rendered model output */
+.md { font-size: 14px; line-height: 1.72; overflow-wrap: anywhere; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p { margin: .6em 0; }
+.md h2, .md h3, .md h4, .md h5 { font-family: var(--serif); line-height: 1.35; margin: 1.1em 0 .4em; }
+.md h2 { font-size: 1.22em; } .md h3 { font-size: 1.12em; } .md h4, .md h5 { font-size: 1em; }
+.md ul, .md ol { margin: .5em 0; padding-left: 1.4em; }
+.md li { margin: .2em 0; }
+.md code { font-family: var(--mono); font-size: .9em; background: var(--accent-bg); padding: .08em .35em; border-radius: 4px; }
+.md pre { background: var(--ink); color: #eef1f6; padding: 10px 12px; border-radius: 8px; overflow-x: auto; }
+.md pre code { background: none; padding: 0; color: inherit; }
+.md blockquote { margin: .7em 0; padding: .1em .9em; border-left: 3px solid var(--accent); color: var(--ink-2); background: var(--accent-bg); border-radius: 0 6px 6px 0; }
+.md a { color: var(--accent); }
+.md a.pageref { cursor: pointer; text-decoration: none; font-size: .88em; background: var(--accent-bg); padding: 0 .35em; border-radius: 4px; white-space: nowrap; }
+.md a.pageref:hover { text-decoration: underline; }
+.md a.quoteref { color: inherit; cursor: pointer; text-decoration: underline dotted var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.md a.quoteref:hover { background: var(--accent-bg); text-decoration-style: solid; }
+.md a.quoteref.miss { text-decoration-color: var(--ink-3); }
+.md a.quoteref.miss::after { content: " ⚠"; font-size: .8em; color: var(--ink-3); }
+.jumps { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; }
+.jumps > span { color: var(--ink-3); margin-right: 2px; }
+.jumps button { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 1px 9px; font-size: 12px; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.jumps button b { color: var(--accent); font-weight: 600; margin-right: 4px; }
+.jumps button:hover { border-color: var(--accent); color: var(--ink); }
+.md hr { border: 0; border-top: 1px solid var(--line); margin: 1em 0; }
+.md .tbl { overflow-x: auto; margin: .7em 0; }
+.md table { border-collapse: collapse; font-size: .93em; }
+.md th, .md td { border: 1px solid var(--line); padding: 4px 9px; text-align: left; vertical-align: top; }
+.md th { background: var(--accent-bg); }
+.md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.err { color: var(--danger); white-space: pre-wrap; font-size: 13px; }
+.muted { color: var(--ink-3); }
+.cursor::after { content: "▍"; color: var(--accent); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cursor::after { animation: none; } }
+
+/* streaming answer: waiting, progress, reasoning */
+.status { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--ink-2); }
+.status[hidden] { display: none; }
+.status .bar { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.status .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.think { font-size: 12.5px; color: var(--ink-3); margin-bottom: 6px; }
+.think summary { cursor: pointer; user-select: none; }
+.think .thinkText { white-space: pre-wrap; max-height: 220px; overflow: auto; margin-top: 4px; padding: 6px 8px; border-left: 2px solid var(--line); font-size: 12px; line-height: 1.55; }
+.errActions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
