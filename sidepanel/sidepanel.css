@@ -1,0 +1,72 @@
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; min-width: 300px; }
+
+header { flex: none; padding: 10px 12px 0; background: var(--surface); border-bottom: 1px solid var(--line); }
+.row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.brand { font: 700 16px/1 var(--serif); color: var(--accent); margin-right: auto; letter-spacing: .01em; }
+#provider, #model { border: 1px solid var(--line); border-radius: 8px; background: var(--paper); padding: 4px 8px; min-width: 0; }
+#provider { max-width: 58%; }
+#model { flex: 1; font: 12.5px var(--mono); }
+#doc { padding: 6px 0 8px; }
+#docTitle { font: 600 14.5px/1.35 var(--serif); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#docMeta { font-size: 12px; margin-top: 2px; }
+#docMeta .warn { color: var(--accent); }
+#docMeta button { margin-top: 6px; }
+
+nav { display: flex; gap: 2px; }
+nav button { border: 0; background: none; padding: 6px 12px; border-bottom: 2px solid transparent; color: var(--ink-3); font-weight: 600; }
+nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+#noteCount { font-weight: 400; font-size: 12px; }
+
+main { flex: 1; overflow-y: auto; min-height: 0; }
+main[hidden] { display: none; }
+#quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 2px; }
+#quick button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 11px; font-size: 12.5px; }
+#quick button:hover { border-color: var(--accent); color: var(--accent); }
+#quick button.hl { border-style: dashed; }
+#quick button:disabled { opacity: .5; }
+
+#thread { padding: 6px 12px 16px; }
+.msg { margin: 12px 0; }
+.msg.user { margin-left: 28px; background: var(--ink); color: var(--paper); padding: 7px 11px; border-radius: 12px 12px 3px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.user .cite { display: block; font: 12.5px/1.45 var(--serif); opacity: .75; border-left: 2px solid var(--accent); padding-left: 8px; margin-bottom: 5px;
+  max-height: 4.4em; overflow: hidden; }
+.msg.assistant { background: var(--surface); border: 1px solid var(--line); border-radius: 3px 12px 12px 12px; padding: 9px 12px; }
+.msg.sys { font-size: 12.5px; color: var(--ink-2); text-align: center; }
+.msg .tools { margin-top: 6px; display: flex; gap: 4px; }
+.empty { text-align: center; color: var(--ink-3); padding: 28px 16px; font-size: 13px; }
+
+footer { flex: none; border-top: 1px solid var(--line); background: var(--surface); padding: 8px 10px 6px; }
+#quoteChip { display: flex; gap: 6px; align-items: flex-start; background: var(--accent-bg); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0;
+  padding: 4px 6px 4px 9px; margin-bottom: 6px; font: 12.5px/1.45 var(--serif); }
+#quoteChip[hidden] { display: none; }
+#quoteText { flex: 1; max-height: 4.4em; overflow: hidden; }
+#quoteClear { border: 0; background: none; font-size: 15px; line-height: 1; color: var(--ink-3); }
+.inputRow { display: flex; gap: 6px; align-items: flex-end; }
+#input { flex: 1; resize: none; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; background: var(--paper); max-height: 160px; line-height: 1.5; }
+.foot { display: flex; justify-content: space-between; margin-top: 2px; }
+
+.notesBar { display: flex; gap: 6px; padding: 10px 12px 4px; }
+.note { display: flex; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.note:hover { background: var(--surface); }
+.note .sw { flex: none; width: 6px; border-radius: 3px; }
+.note .body { flex: 1; min-width: 0; }
+.note .qt { font: 13.5px/1.5 var(--serif); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.note .mt { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+.note button { border: 0; background: none; color: var(--ink-3); font-size: 15px; align-self: flex-start; }
+.note button:hover { color: var(--danger); }
+
+/* Inside the floating in-page window: the host frame already shows the brand. */
+body.embed { min-width: 0; }
+body.embed header { padding-top: 8px; }
+body.embed .brand { display: none; }
+body.embed #provider { max-width: none; flex: 1; }
+body.embed #docTitle { font-size: 13.5px; -webkit-line-clamp: 1; }
+body.embed #doc { padding: 2px 0 6px; }
+
+/* long papers, waiting, reasoning */
+.longmode { margin-top: 6px; padding: 6px 9px; border-radius: 8px; background: var(--accent-bg); color: var(--ink); font-size: 12px; line-height: 1.5; }
+.longmode b { color: var(--accent); }
+.longmode .btn { margin-top: 5px; }
+.ctxinfo { font-size: 11.5px; color: var(--ink-3); margin-top: 6px; }
+.msg.err { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; }

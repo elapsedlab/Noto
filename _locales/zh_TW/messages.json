@@ -1,0 +1,20 @@
+{
+  "extName": {
+    "message": "Noto — AI 論文閱讀助手"
+  },
+  "extShortName": {
+    "message": "Noto"
+  },
+  "extDescription": {
+    "message": "用 AI 讀論文：解釋、翻譯、摘要、提問、畫重點，支援雙語對照。可接本機模型（Ollama、vLLM）或 OpenAI、Claude 等端點。"
+  },
+  "cmdMenu": {
+    "message": "開啟 Noto 選單"
+  },
+  "cmdDock": {
+    "message": "開關頁面上的 AI 視窗"
+  },
+  "cmdTranslate": {
+    "message": "開關雙語翻譯"
+  }
+}

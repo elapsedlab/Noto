@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <title>Noto Settings</title>
+  <link rel="stylesheet" href="../lib/ui.css">
+  <style>
+    body { padding: 32px 20px 80px; }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    h1 { font: 700 28px/1.2 var(--serif); margin: 0 0 4px; }
+    h1 span { color: var(--accent); }
+    .lead { color: var(--ink-2); margin: 0 0 28px; }
+    h2 { font: 700 18px/1.3 var(--serif); margin: 34px 0 6px; }
+    .hint { color: var(--ink-3); font-size: 13px; margin: 0 0 12px; }
+    .grid .hint { font-size: 12px; margin: -4px 0 0; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+    .card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .card .top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .card .top input[type=text] { flex: 1; font-weight: 600; border: 0; border-bottom: 1px dashed var(--line); background: none; padding: 2px 0; min-width: 0; }
+    .badge { font-size: 11px; background: var(--accent-bg); color: var(--accent); padding: 1px 8px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+    .grid .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 12px; color: var(--ink-2); font-weight: 600; }
+    label > input:not([type=checkbox]), label > select, label > textarea { display: block; width: 100%; margin-top: 3px; border: 1px solid var(--line); border-radius: 8px;
+      padding: 6px 9px; background: var(--paper); font-weight: 400; font-size: 13.5px; }
+    label > textarea { font-family: var(--mono); font-size: 12.5px; resize: vertical; }
+    label.check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; font-size: 13px; color: var(--ink); }
+    label small { font-weight: 400; color: var(--ink-3); }
+    .modelRow { display: flex; gap: 6px; margin-top: 3px; }
+    .modelRow input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; background: var(--paper); font: 13px var(--mono); }
+    .actions { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+    .result { font-size: 12.5px; white-space: pre-wrap; flex-basis: 100%; }
+    .result.ok { color: var(--ok); } .result.bad { color: var(--danger); }
+    .addRow { display: flex; gap: 8px; align-items: center; }
+    .addRow select { border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; background: var(--surface); }
+    #saved { position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: var(--paper); padding: 6px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+    #saved.on { opacity: 1; }
+    details { margin-top: 10px; } summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
+    code { font-family: var(--mono); font-size: .92em; background: var(--accent-bg); padding: 1px 5px; border-radius: 4px; }
+    .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .uiLang { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 13px; color: var(--ink-2); font-weight: 600; }
+    .uiLang select { border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: var(--surface); }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <h1>Noto <span data-i18n="o.settings"></span></h1>
+      <label class="uiLang"><span data-i18n="o.uiLang"></span>
+        <select id="uiLang">
+          <option value="auto" data-i18n="o.uiAuto"></option>
+          <option value="zh-TW">繁體中文</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+    </div>
+    <p class="lead" data-i18n="o.lead"></p>
+
+    <h2 data-i18n="o.providers"></h2>
+    <p class="hint" data-i18n="o.providersHint"></p>
+    <div id="providers"></div>
+    <div class="addRow">
+      <select id="preset" data-i18n-aria="o.presetAria"></select>
+      <button class="btn primary" id="add" data-i18n="o.add"></button>
+    </div>
+    <details>
+      <summary data-i18n="o.help"></summary>
+      <p class="hint" style="margin-top:8px" data-i18n-html="o.helpBody"></p>
+    </details>
+
+    <h2 data-i18n="o.translation"></h2>
+    <p class="hint" data-i18n="o.translationHint"></p>
+    <div class="card">
+      <div class="grid">
+        <label><span data-i18n="o.trLang"></span><small data-i18n="o.trLangHint"></small>
+          <input id="translateLang" type="text" list="langs" data-i18n-placeholder="o.trLangPh">
+        </label>
+        <label><span data-i18n="o.trProvider"></span>
+          <select id="translateProviderId"></select>
+        </label>
+        <label class="full"><span data-i18n="o.trModel"></span><small data-i18n="o.trModelHint"></small>
+          <input id="translateModel" type="text" spellcheck="false" data-i18n-placeholder="o.trModelPh">
+        </label>
+      </div>
+    </div>
+
+    <h2 data-i18n="o.prefs"></h2>
+    <div class="card">
+      <div class="grid">
+        <label><span data-i18n="o.answerLang"></span>
+          <input id="language" type="text" list="langs">
+          <datalist id="langs"><option value="繁體中文"><option value="简体中文"><option value="English"><option value="日本語"><option value="한국어"></datalist>
+        </label>
+        <label><span data-i18n="o.level"></span>
+          <select id="level">
+            <option value="beginner" data-i18n="o.levelBeginner"></option>
+            <option value="graduate" data-i18n="o.levelGraduate"></option>
+            <option value="expert" data-i18n="o.levelExpert"></option>
+          </select>
+        </label>
+        <label>Temperature
+          <input id="temperature" type="number" min="0" max="2" step="0.1">
+        </label>
+        <label><span data-i18n="o.maxTokens"></span>
+          <input id="maxTokens" type="number" min="256" max="64000" step="256">
+        </label>
+        <label class="full"><span data-i18n="o.custom"></span><small data-i18n="o.customHint"></small>
+          <textarea id="customPrompt" rows="2" data-i18n-placeholder="o.customPh"></textarea>
+        </label>
+        <label class="full"><span data-i18n="o.fab"></span><small data-i18n="o.fabHint"></small>
+          <select id="fabMode">
+            <option value="articles" data-i18n="o.fabArticles"></option>
+            <option value="all" data-i18n="o.fabAll"></option>
+            <option value="reader" data-i18n="o.fabReader"></option>
+            <option value="off" data-i18n="o.fabOff"></option>
+          </select>
+        </label>
+        <label class="full"><span data-i18n="o.pdf"></span><small data-i18n="o.pdfHint"></small>
+          <select id="pdfOpenMode">
+            <option value="button" data-i18n="o.pdfButton"></option>
+            <option value="auto" data-i18n="o.pdfAuto"></option>
+            <option value="off" data-i18n="o.pdfOff"></option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </div>
+  <div id="saved" role="status" data-i18n="o.saved"></div>
+  <script src="../lib/i18n.js"></script>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
