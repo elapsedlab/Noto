@@ -1,0 +1,48 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:      # reused by release.yml so a release is only built from a passing commit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+
+      # Also downloads the Chrome for Testing build that matches Puppeteer.
+      - run: npm ci
+
+      - name: Interface strings
+        run: npm run test:i18n
+
+      - name: End-to-end (Chinese interface)
+        run: npm run test:e2e
+
+      - name: English interface
+        run: npm run test:en
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: tests/output/*.png
+          if-no-files-found: ignore
+          retention-days: 7

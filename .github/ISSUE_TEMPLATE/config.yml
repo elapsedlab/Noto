@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Privacy / 隱私
+    url: https://github.com/elapsedlab/noto/blob/main/PRIVACY.md
+    about: What Noto sends and stores · Noto 會送出和儲存哪些資料

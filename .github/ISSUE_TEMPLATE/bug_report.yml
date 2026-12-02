@@ -1,0 +1,60 @@
+name: Bug report / 回報問題
+description: Something doesn't work as expected · 某個功能沒有照預期運作
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / 發生了什麼？
+      description: Include the error message if there is one. · 有錯誤訊息請一併貼上。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 重現步驟
+      placeholder: |
+        1. Open …
+        2. Select …
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect? / 預期的結果
+  - type: input
+    id: page
+    attributes:
+      label: Page or PDF / 頁面或 PDF
+      description: A link if it's public (e.g. an arXiv URL). · 公開的話請附連結（例如 arXiv 網址）。
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Model provider / 模型供應者
+      options:
+        - Ollama
+        - vLLM
+        - LM Studio / llama.cpp
+        - OpenAI
+        - Claude (Anthropic)
+        - Company gateway / 企業閘道
+        - Other / 其他
+  - type: input
+    id: model
+    attributes:
+      label: Model / 模型
+      placeholder: e.g. qwen3:14b
+  - type: input
+    id: versions
+    attributes:
+      label: Noto and Chrome versions / Noto 與 Chrome 版本
+      placeholder: Noto 0.1.0, Chrome 140, macOS 15
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console errors (optional) / 主控台錯誤（選填）
+      description: chrome://extensions → Noto → "service worker" / "Errors". · chrome://extensions → Noto →「service worker」或「錯誤」。
+      render: text
