@@ -61,6 +61,6 @@ GitHub Actions runs the same tests on every pull request.
 1. Bump `version` in `manifest.json` and merge to `main`.
 2. Tag it: `git tag v0.2.0 && git push origin v0.2.0`.
 3. The **Release** workflow runs the tests, builds `noto-0.2.0.zip` with `scripts/package.sh` and attaches it to a GitHub release.
-4. Upload that zip in the Chrome Web Store developer dashboard.
+4. Upload that zip in the Chrome Web Store developer dashboard. Listing text, permission justifications and images are in [store/](store/README.md); if the interface changed, refresh the screenshots with `cd tests && npm run screenshots`.
 
 By contributing you agree that your contributions are licensed under the [MIT License](LICENSE).

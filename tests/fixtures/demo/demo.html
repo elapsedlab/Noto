@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skim, Then Dive: Adaptive Reading Budgets for Long-Document QA</title>
+<style>
+  body { margin: 0; background: #fff; color: #1f2328; font: 17px/1.7 Georgia, "Times New Roman", serif; }
+  header.site { border-bottom: 1px solid #e5e7eb; padding: 14px 32px; font: 600 14px/1 system-ui, sans-serif; color: #6b7280; letter-spacing: .02em; }
+  article { max-width: 720px; margin: 0 auto; padding: 36px 24px 80px; }
+  h1 { font-size: 34px; line-height: 1.25; margin: 0 0 10px; }
+  .authors { font: 15px/1.5 system-ui, sans-serif; color: #4b5563; margin: 0 0 28px; }
+  h2 { font-size: 22px; margin: 34px 0 8px; }
+  .abstract { background: #f6f7f9; border-left: 3px solid #94a3b8; padding: 14px 18px; }
+  figure { margin: 26px 0; text-align: center; }
+  figcaption { font-size: 14px; color: #4b5563; margin-top: 8px; }
+  code { font-size: 15px; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; }
+  .note { font: 13px/1.5 system-ui, sans-serif; color: #9ca3af; margin-top: 48px; }
+</style>
+</head>
+<body>
+<header class="site">Demo Paper Archive</header>
+<article>
+<h1>Skim, Then Dive: Adaptive Reading Budgets for Long-Document Question Answering</h1>
+<p class="authors">A. Lin, M. Okafor and J. Weber · Demo Institute of Reading Systems</p>
+<p class="abstract">Large language models can answer questions about long documents, but feeding the entire text into every request is slow and expensive. We present SkimDive, a two-stage reader that first skims a document to build compact section notes, then dives into only the passages a question needs. On three long-document benchmarks, SkimDive matches full-context accuracy while using 4.2 times fewer input tokens.</p>
+<h2>1. Introduction</h2>
+<p>Researchers increasingly rely on language models to read papers, reports and manuals that exceed the model's context window. The common workaround, retrieving a fixed number of chunks, often misses evidence that is spread across several sections.</p>
+<p>Our key idea is to let the model decide how much to read. A cheap skim pass writes one short note per section, with page numbers and verbatim quotes. At question time, a router compares the question against these notes and requests full passages only when the notes are not enough.</p>
+<h2>2. Method</h2>
+<p>Given a document split into sections, the skim pass produces one note per section. For a question we score each section with BM25 over its notes and expand the top-k sections to their full text. The answer is generated from the notes plus the expanded passages, and every claim must cite a verbatim quote.</p>
+<p>The reading budget is <code>B = α · C</code>, where C is the model's context length and α = 0.6 leaves room for the answer. When the whole document fits within B, SkimDive simply reads all of it.</p>
+<h2>3. Results</h2>
+<p>SkimDive reaches 71.3% exact match on LongQA-Dev, compared with 71.9% when the full document fits in context, while reducing input tokens from 38k to 9k per question. Ablations show that verbatim quotes in notes are critical: paraphrased notes lose 6.4 points.</p>
+<figure>
+<svg width="520" height="220" viewBox="0 0 520 220" role="img" aria-label="Bar chart of input tokens and exact match">
+  <g font-family="system-ui, sans-serif" font-size="13" fill="#374151">
+    <line x1="60" y1="180" x2="500" y2="180" stroke="#9ca3af"/>
+    <rect x="90" y="30" width="70" height="150" fill="#94a3b8"/><text x="125" y="22" text-anchor="middle">38k · 71.9%</text><text x="125" y="200" text-anchor="middle">Full context</text>
+    <rect x="225" y="148" width="70" height="32" fill="#cbd5e1"/><text x="260" y="140" text-anchor="middle">8k · 63.5%</text><text x="260" y="200" text-anchor="middle">Top-k chunks</text>
+    <rect x="360" y="144" width="70" height="36" fill="#6366f1"/><text x="395" y="136" text-anchor="middle">9k · 71.3%</text><text x="395" y="200" text-anchor="middle">SkimDive</text>
+    <text x="20" y="105" transform="rotate(-90 20 105)" text-anchor="middle">Input tokens</text>
+  </g>
+</svg>
+<figcaption>Figure 1: Input tokens per question and exact match on LongQA-Dev.</figcaption>
+</figure>
+<h2>4. Limitations</h2>
+<p>Scanned documents without a text layer cannot be skimmed, and very small models sometimes paraphrase quotes, which breaks citation links. The skim pass also adds a one-time cost the first time a document is opened.</p>
+<p class="note">This is a demo document written for Noto's store screenshots. SkimDive, LongQA-Dev, the authors and all numbers are fictional.</p>
+</article>
+</body>
+</html>

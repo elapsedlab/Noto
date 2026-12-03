@@ -61,6 +61,6 @@ npm test             # 介面字串、端對端（中文介面）、英文介面
 1. 修改 `manifest.json` 的 `version`，合併到 `main`。
 2. 打標籤：`git tag v0.2.0 && git push origin v0.2.0`。
 3. **Release** 工作流程會先跑測試，再用 `scripts/package.sh` 打包出 `noto-0.2.0.zip`，附在 GitHub Release 上。
-4. 把這個 zip 上傳到 Chrome 線上應用程式商店的開發人員資訊主頁。
+4. 把這個 zip 上傳到 Chrome 線上應用程式商店的開發人員資訊主頁。商店說明、權限用途與圖片都在 [store/](store/README.md)；介面有改動的話，用 `cd tests && npm run screenshots` 重新產生截圖。
 
 送出貢獻即表示你同意以 [MIT 授權](LICENSE) 釋出你的貢獻。
