@@ -4,13 +4,17 @@
   "description": "End-to-end tests for the Noto extension",
   "type": "module",
   "scripts": {
-    "test": "node i18n-keys.test.mjs && node e2e.test.mjs && node en-ui.test.mjs",
+    "test": "npm run lint && node i18n-keys.test.mjs && node e2e.test.mjs && node en-ui.test.mjs",
     "test:i18n": "node i18n-keys.test.mjs",
     "test:e2e": "node e2e.test.mjs",
     "test:en": "node en-ui.test.mjs",
-    "screenshots": "node store-screenshots.mjs"
+    "screenshots": "node store-screenshots.mjs",
+    "lint": "cd .. && node tests/node_modules/eslint/bin/eslint.js ."
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
     "puppeteer": "25.17.0"
   },
   "engines": {

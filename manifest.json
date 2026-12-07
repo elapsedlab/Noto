@@ -57,7 +57,14 @@
         "vendor/Readability-readerable.js",
         "lib/i18n.js",
         "lib/trcore.js",
-        "content/content.js"
+        "content/core.js",
+        "content/anchor.js",
+        "content/highlights.js",
+        "content/toolbar.js",
+        "content/dock.js",
+        "content/translate.js",
+        "content/extract.js",
+        "content/main.js"
       ],
       "run_at": "document_idle"
     }
