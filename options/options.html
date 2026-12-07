@@ -38,6 +38,12 @@
     details { margin-top: 10px; } summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
     code { font-family: var(--mono); font-size: .92em; background: var(--accent-bg); padding: 1px 5px; border-radius: 4px; }
     .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .lab { font-size: 12px; color: var(--ink-2); font-weight: 600; margin-bottom: 4px; }
+    .consentRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; }
+    table.usage { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.usage th { text-align: right; font-weight: 600; color: var(--ink-2); font-size: 12px; padding: 4px 8px; }
+    table.usage td { padding: 5px 8px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+    table.usage td:first-child, table.usage th:first-child { text-align: left; }
     .uiLang { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 13px; color: var(--ink-2); font-weight: 600; }
     .uiLang select { border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: var(--surface); }
     @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
@@ -116,6 +122,9 @@
             <option value="off" data-i18n="o.fabOff"></option>
           </select>
         </label>
+        <label><span data-i18n="o.currency"></span><small data-i18n="o.currencyHint"></small>
+          <input id="currency" type="text" maxlength="6">
+        </label>
         <label class="full"><span data-i18n="o.pdf"></span><small data-i18n="o.pdfHint"></small>
           <select id="pdfOpenMode">
             <option value="button" data-i18n="o.pdfButton"></option>
@@ -125,8 +134,38 @@
         </label>
       </div>
     </div>
+
+    <h2 data-i18n="o.privacy"></h2>
+    <p class="hint" data-i18n="o.privacyHint"></p>
+    <div class="card">
+      <div class="grid">
+        <label class="full"><span data-i18n="o.excluded"></span><small data-i18n="o.excludedHint"></small>
+          <textarea id="translateExcluded" rows="3" spellcheck="false" data-i18n-placeholder="o.excludedPh"></textarea>
+        </label>
+        <div class="full">
+          <div class="lab" data-i18n="o.consents"></div>
+          <div id="consentNone" class="hint" data-i18n="o.consentNone"></div>
+          <div id="consentList"></div>
+        </div>
+      </div>
+    </div>
+
+    <h2 data-i18n="o.access"></h2>
+    <p class="hint" data-i18n="o.accessHint"></p>
+    <div class="card">
+      <div class="actions" style="margin-top:0"><span id="accessState"></span><button class="btn sm" id="accessAll"></button></div>
+    </div>
+
+    <h2 data-i18n="o.usage"></h2>
+    <p class="hint" data-i18n="o.usageHint"></p>
+    <div class="card">
+      <div id="usageBox"></div>
+      <div class="actions"><button class="btn ghost sm" id="usageReset" data-i18n="o.usageReset"></button></div>
+    </div>
   </div>
   <div id="saved" role="status" data-i18n="o.saved"></div>
+  <script src="../lib/dockey.js"></script>
+  <script src="../lib/store.js"></script>
   <script src="../lib/i18n.js"></script>
   <script type="module" src="options.js"></script>
 </body>

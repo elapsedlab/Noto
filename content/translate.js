@@ -118,7 +118,8 @@
   async function trStart() {
     if (tr || isViewer || document.contentType === 'application/pdf') return !!tr;
     let s = {};
-    try { s = (await chrome.storage.local.get('settings')).settings || {}; } catch { /* defaults */ }
+    try { s = await NotoStore.settings(); } catch { /* defaults */ }
+    if (!(await translateGate(s))) return false;
     const lang = s.translateLang || s.language || (globalThis.NotoI18n.lang === 'zh' ? '繁體中文' : 'English');
     const prov = (s.providers || []).find((p) => p.id === (s.translateProviderId || s.activeProviderId)) || {};
     tr = { lang, items: new Map(), seq: 0 };
@@ -198,6 +199,69 @@
     n.title = tr.lastError || '';
   }
 
+  // ---------- consent: page text may only go to the cloud with the user's say-so ----------
+
+  const siteHost = () => {
+    if (!isViewer) return location.hostname.toLowerCase();
+    try { return new URL(window.__notoDoc?.url || '').hostname.toLowerCase(); } catch { return ''; }
+  };
+  const isExcluded = (list, host) => !!host && (list || []).some((h) => host === h || host.endsWith('.' + h));
+
+  function notice(text) {
+    mount();
+    const n = document.createElement('div');
+    n.className = 'notice';
+    n.setAttribute('role', 'status');
+    n.textContent = text;
+    shadow.append(n);
+    setTimeout(() => n.remove(), 4000);
+  }
+
+  function askConsent(endpoint, site) {
+    return new Promise((resolve) => {
+      mount();
+      const box = document.createElement('div');
+      box.className = 'consent';
+      box.setAttribute('role', 'alertdialog');
+      const title = document.createElement('b');
+      title.textContent = L('tr.consent.title');
+      const body = document.createElement('p');
+      body.textContent = L('tr.consent.body', { endpoint, site: site || '—' });
+      const row = document.createElement('div');
+      row.className = 'row';
+      const done = (v) => () => { box.remove(); resolve(v); };
+      const ok = document.createElement('button');
+      ok.className = 'primary';
+      ok.textContent = L('tr.consent.ok');
+      ok.addEventListener('click', done('ok'));
+      const no = document.createElement('button');
+      no.textContent = L('common.cancel');
+      no.addEventListener('click', done('cancel'));
+      row.append(ok, no);
+      if (site) {
+        const never = document.createElement('button');
+        never.textContent = L('tr.consent.never');
+        never.addEventListener('click', done('exclude'));
+        row.append(never);
+      }
+      box.append(title, body, row);
+      shadow.append(box);
+      ok.focus();
+    });
+  }
+
+  /** May this page be translated? Checks the user's excluded sites and, for cloud endpoints, asks once per endpoint. */
+  async function translateGate(s) {
+    const host = siteHost();
+    if (isExcluded(s.translateExcluded, host)) { notice(L('tr.excluded', { host })); return false; }
+    const prov = (s.providers || []).find((p) => p.id === (s.translateProviderId || s.activeProviderId));
+    if (!prov?.cloud || s.translateConsent?.[prov.host]) return true;
+    const r = await askConsent(prov.host, host);
+    if (r === 'ok') { await NotoStore.consent('translate', prov.host); return true; }
+    if (r === 'exclude') { await NotoStore.consent('exclude', host); notice(L('tr.excludedNow', { host })); }
+    return false;
+  }
+
   const isTranslating = () => !!tr;
 
   async function trToggle(want) {
@@ -206,5 +270,5 @@
     return on ? trStart() : trStop();
   }
 
-  Object.assign(N, { trToggle, isTranslating });
+  Object.assign(N, { trToggle, isTranslating, translateGate: async () => translateGate(await NotoStore.settings()) });
 })();

@@ -43,6 +43,13 @@
     "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "http://[::1]/*",
+    "https://api.openai.com/*",
+    "https://api.anthropic.com/*"
+  ],
+  "optional_host_permissions": [
     "<all_urls>"
   ],
   "content_scripts": [
@@ -55,6 +62,8 @@
       "js": [
         "vendor/Readability.js",
         "vendor/Readability-readerable.js",
+        "lib/dockey.js",
+        "lib/store.js",
         "lib/i18n.js",
         "lib/trcore.js",
         "content/core.js",

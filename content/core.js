@@ -16,12 +16,7 @@
   };
 
 
-  const docKey = () => {
-    if (isViewer) return window.__notoDoc?.key || null;
-    const u = new URL(location.href);
-    u.hash = '';
-    return u.toString();
-  };
+  const docKey = () => (isViewer ? window.__notoDoc?.key || null : globalThis.NotoDocKey.keyFromUrl(location.href));
   const docTitle = () => (isViewer ? window.__notoDoc?.title : document.title) || '';
 
   // ---------- UI host (shadow DOM keeps page CSS out) ----------
@@ -76,6 +71,17 @@
       @media (prefers-color-scheme: dark) { .dock, .dock iframe { background: #151a24; } }
     </style>
     <div class="bar" role="toolbar" aria-label="Noto"></div>`;
+  shadow.querySelector('style').textContent += `
+      .consent, .notice { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); background: #1d2433; color: #eef1f6; border-radius: 12px;
+        box-shadow: 0 10px 36px rgba(10,15,30,.4), 0 0 0 1px rgba(255,255,255,.08) inset; font-size: 13px; line-height: 1.5; }
+      .consent { width: min(440px, 92vw); padding: 14px 16px; }
+      .consent p { margin: 6px 0 12px; color: #cfd5e0; }
+      .consent .row { display: flex; flex-wrap: wrap; gap: 8px; }
+      .consent button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 8px; background: rgba(255,255,255,.1); font-size: 12.5px; }
+      .consent button.primary { background: #7c3aed; font-weight: 600; }
+      .consent button:hover { filter: brightness(1.2); }
+      .consent button:focus-visible { outline: 2px solid #b9a2ff; }
+      .notice { padding: 8px 14px; max-width: 92vw; }`;
   const bar = shadow.querySelector('.bar');
   const mount = () => { if (!host.isConnected) (document.body || document.documentElement).appendChild(host); };
   mount();

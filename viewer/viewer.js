@@ -1,5 +1,6 @@
 import * as pdfjsLib from '../vendor/pdfjs/build/pdf.min.mjs';
 import { docKeyFromUrl, getSettings } from '../lib/storage.js';
+import { originPattern, hasAccess, requestAccess, requestAllSites } from '../lib/perms.js';
 import { streamLLM } from '../lib/client.js';
 
 globalThis.pdfjsLib = pdfjsLib; // pdf_viewer.mjs reads the library from here
@@ -42,6 +43,7 @@ function status(title, text = '', showDrop = false) {
   $('statusTitle').textContent = title;
   $('statusText').textContent = text;
   $('drop').hidden = !showDrop;
+  $('grant').hidden = true;
 }
 
 // ---------- loading ----------
@@ -91,6 +93,14 @@ async function loadUrl(url) {
   } catch (e) {
     const local = url.startsWith('file:');
     status(L('v.cantRead'), local ? L('v.localHint') : L('v.remoteHint', { msg: e.message }), true);
+    // Reading a PDF from another site needs that site's access, which is optional (see lib/perms.js).
+    if (!local && originPattern(url) && !(await hasAccess(url))) {
+      $('statusText').textContent = L('v.needAccess', { host: new URL(url).host });
+      $('grant').hidden = false;
+      $('grantSite').textContent = L('v.grantSite', { host: new URL(url).host });
+      $('grantSite').onclick = async () => { if (await requestAccess(url)) loadUrl(url); };
+      $('grantAll').onclick = async () => { if (await requestAllSites()) loadUrl(url); };
+    }
     return;
   }
   const head = new TextDecoder('latin1').decode(new Uint8Array(buf, 0, Math.min(1024, buf.byteLength)));
@@ -328,6 +338,12 @@ async function setTranslate(on) {
     trState.io?.disconnect();
     trState.built.clear();
     $('trBody').textContent = '';
+    return false;
+  }
+  if (!(await window.__notoApi.translateGate())) {
+    trState.on = false;
+    $('translate').setAttribute('aria-pressed', 'false');
+    document.body.classList.remove('tr');
     return false;
   }
   const s = await getSettings();
