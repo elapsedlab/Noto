@@ -18,6 +18,10 @@
       <input id="model" list="models" data-i18n-placeholder="sp.modelPh" data-i18n-aria="sp.model" spellcheck="false">
       <datalist id="models"></datalist>
     </div>
+    <div id="setup" hidden>
+      <span data-i18n="sp.setupNeeded"></span>
+      <button class="btn primary sm" id="setupBtn" data-i18n="sp.setupBtn"></button>
+    </div>
     <div id="doc">
       <div id="docTitle" data-i18n="sp.loading"></div>
       <div id="docMeta" class="muted"></div>
@@ -25,6 +29,7 @@
     <nav role="tablist">
       <button role="tab" id="tabChat" aria-selected="true" data-i18n="sp.tabChat"></button>
       <button role="tab" id="tabNotes" aria-selected="false"><span data-i18n="sp.tabNotes"></span> <span id="noteCount"></span></button>
+      <button role="tab" id="tabRefs" aria-selected="false"><span data-i18n="sp.tabRefs"></span> <span id="refCount"></span></button>
     </nav>
   </header>
 
@@ -36,9 +41,17 @@
   <main id="notesView" hidden>
     <div class="notesBar">
       <button class="btn sm" id="exportNotes" data-i18n="sp.export"></button>
+      <button class="btn sm" id="openLibrary" data-i18n="sp.library"></button>
       <button class="btn sm ghost" id="clearNotes" data-i18n="sp.clearAll"></button>
     </div>
     <div id="notes"></div>
+  </main>
+
+  <main id="refsView" hidden>
+    <div class="notesBar">
+      <input id="refFilter" type="search" data-i18n-placeholder="refs.filterPh" data-i18n-aria="refs.filterPh">
+    </div>
+    <div id="refs"></div>
   </main>
 
   <footer id="composer">
@@ -57,6 +70,7 @@
   <script src="../lib/dockey.js"></script>
   <script src="../lib/store.js"></script>
   <script src="../lib/i18n.js"></script>
+  <script src="../lib/speech.js"></script>
   <script src="../vendor/katex/katex.min.js"></script>
   <script type="module" src="sidepanel.js"></script>
 </body>

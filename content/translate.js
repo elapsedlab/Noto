@@ -183,7 +183,15 @@
       const off = document.createElement('button');
       off.textContent = L('tr.off');
       off.addEventListener('click', trStop);
-      tr.pill.append(label, n, off);
+      tr.pill.append(label, n);
+      if (NotoSpeech.supported) {
+        const read = document.createElement('button');
+        read.textContent = L('spk.pairs');
+        read.title = L('spk.pairsTip');
+        read.addEventListener('click', trRead);
+        tr.pill.append(read);
+      }
+      tr.pill.append(off);
       tr.pill.prepend(st);
       shadow.appendChild(tr.pill);
       mount();
@@ -260,6 +268,32 @@
     if (r === 'ok') { await NotoStore.consent('translate', prov.host); return true; }
     if (r === 'exclude') { await NotoStore.consent('exclude', host); notice(L('tr.excludedNow', { host })); }
     return false;
+  }
+
+  /** Speech language for a target-language name such as "繁體中文" or "English" (undefined: detect from the text). */
+  function langTag(name) {
+    if (/繁體|繁体|traditional|zh-?tw/i.test(name)) return 'zh-TW';
+    if (/简体|簡體|simplified|zh-?cn/i.test(name)) return 'zh-CN';
+    if (/中文|chinese/i.test(name)) return 'zh-TW';
+    if (/english|英文|英語/i.test(name)) return 'en-US';
+    if (/日本|japanese/i.test(name)) return 'ja-JP';
+    if (/한국|korean|韓/i.test(name)) return 'ko-KR';
+    return undefined;
+  }
+
+  /** Read translated paragraphs aloud, original then translation, starting from the first one on screen. */
+  function trRead() {
+    if (N.isSpeaking()) { N.stopSpeaking(); return; }
+    const done = [...tr.items.values()].filter((it) => it.span.className === 'noto-tr' && it.span.textContent)
+      .sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    const from = Math.max(0, done.findIndex((it) => it.el.getBoundingClientRect().bottom > 40));
+    const pairs = done.slice(from).map((it) => {
+      const r = document.createRange();
+      r.setStart(it.el, 0);
+      r.setEndBefore(it.span);
+      return { orig: r, trans: it.span, transLang: langTag(tr.lang) };
+    });
+    if (!N.speakPairs(pairs)) notice(L('spk.none'));
   }
 
   const isTranslating = () => !!tr;

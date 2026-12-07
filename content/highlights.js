@@ -51,7 +51,7 @@
     if (!k) return;
     await NotoStore.set(k, list);
     // The library lists every document that has highlights (see library/library.js).
-    if (list.length) NotoStore.set('meta:' + docKey(), { key: docKey(), title: docTitle(), url: /^(https?|file):/.test(docKey()) ? docKey() : '', pages: window.__notoDoc?.pages || 0, updated: Date.now() }).catch(() => {});
+    if (list.length) NotoStore.set('meta:' + docKey(), { key: docKey(), title: docTitle(), url: /^(https?|file):/.test(docKey()) ? docKey() : '', pages: window.__notoDoc?.pages || 0, reader: isViewer, updated: Date.now() }).catch(() => {});
   }
 
   const pageRoot = (n) => document.querySelector(`.page[data-page-number="${n}"] .textLayer`);

@@ -4,6 +4,7 @@ import './lib/i18n.js';
 import { getSettings, saveSettings, normalizeSettings, publicSettings, CONTENT_FILES } from './lib/storage.js';
 import { streamChat, listModels, detectContext } from './lib/llm.js';
 import { runRequest } from './lib/run.js';
+import { migrateDocKeys } from './lib/migrate.js';
 
 const VIEWER = chrome.runtime.getURL('viewer/viewer.html');
 const viewerUrl = (file) => `${VIEWER}?file=${encodeURIComponent(file)}`;
@@ -90,6 +91,7 @@ async function handleStore(msg) {
       const s = normalizeSettings((await chrome.storage.local.get('settings')).settings);
       if (msg.action === 'translate' && hostOk(msg.value)) await saveSettings({ translateConsent: { ...s.translateConsent, [msg.value]: true } });
       else if (msg.action === 'exclude' && hostOk(msg.value)) await saveSettings({ translateExcluded: [...new Set([...(s.translateExcluded || []), msg.value.toLowerCase()])] });
+      else if (msg.action === 'rate' && Number(msg.value) >= 0.5 && Number(msg.value) <= 3) await saveSettings({ ttsRate: Number(msg.value) });
       else return { error: 'bad request' };
       return { ok: true };
     }
@@ -97,23 +99,6 @@ async function handleStore(msg) {
   return { error: 'bad request' };
 }
 
-/** Highlights and chats were keyed by URLs that could carry tokens; re-key them with the sanitized URL. */
-async function migrateDocKeys() {
-  try {
-    const all = await chrome.storage.local.get(null);
-    const move = {};
-    const drop = [];
-    for (const k of Object.keys(all)) {
-      const m = /^(hl|chat):(https?:|file:)(.*)$/s.exec(k);
-      if (!m) continue;
-      const nk = m[1] + ':' + globalThis.NotoDocKey.keyFromUrl(m[2] + m[3]);
-      if (nk === k) continue;
-      move[nk] = all[nk] && Array.isArray(all[nk]) && Array.isArray(all[k]) ? [...all[nk], ...all[k]] : (all[nk] ?? all[k]);
-      drop.push(k);
-    }
-    if (drop.length) { await chrome.storage.local.set(move); await chrome.storage.local.remove(drop); }
-  } catch (e) { console.warn('[Noto] key migration', e); }
-}
 
 // Local servers such as Ollama answer 403 to requests whose Origin is chrome-extension://….
 // For providers that opt in, rewrite Origin on *this extension's own* requests to the server's origin.

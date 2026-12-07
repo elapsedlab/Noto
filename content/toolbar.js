@@ -8,6 +8,11 @@
 
   // ---------- selection toolbar ----------
 
+  // Same patterns as looksLikeCitation() in lib/refs.js (content scripts cannot import modules).
+  const CITE_NUM = /^[\[(]\s*\d{1,3}(?:\s*[,–\-—;]\s*\d{1,3})*\s*[\])]$/;
+  const CITE_AUTHOR = /^\(?\s*[\p{Lu}][\p{L}'’\-]+(?:\s+et\s+al\.?|\s+(?:and|&)\s+[\p{Lu}][\p{L}'’\-]+)?,?\s*\(?(?:19|20)\d\d[a-z]?\s*\)?$/u;
+  const looksLikeCitation = (t) => t.length <= 80 && (CITE_NUM.test(t) || CITE_AUTHOR.test(t));
+
   let sel = null; // { text, range, rect, context }
   let barMode = null;
   const getSel = () => sel;
@@ -33,6 +38,10 @@
         btn(L('bar.ask'), L('bar.askTip'), () => runAction('ask')),
         sep()
       );
+      if (NotoSpeech.supported) bar.append(btn(L('bar.read'), L('bar.readTip'), () => { N.speakRange(sel.range); hideBar(); }));
+      if (looksLikeCitation(sel.text.trim())) {
+        bar.append(btn(L('bar.reference'), L('bar.referenceTip'), () => { N.openDock({ run: 'refs', quote: sel.text.trim() }); hideBar(); }), sep());
+      }
       for (const c of Object.keys(COLORS)) {
         const d = btn('', L('bar.highlight'), () => { addHighlightFromSelection(sel.range, c); hideBar(); }, 'dot');
         d.style.background = COLORS[c].replace(/[\d.]+\)$/, '1)');

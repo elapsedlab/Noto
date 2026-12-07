@@ -14,6 +14,7 @@ const extension = {
   isProbablyReaderable: 'readonly',
   NotoTr: 'readonly',
   NotoStore: 'readonly',
+  NotoSpeech: 'readonly',
   NotoDocKey: 'readonly',
   pdfjsLib: 'readonly',
   pdfjsViewer: 'readonly'
@@ -36,7 +37,7 @@ export default [
   { files: ['**/*.js'], languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: extension } },
   {
     // ES modules: the service worker, the shared lib and every extension page script.
-    files: ['background.js', 'lib/!(i18n|trcore|dockey|store).js', 'popup/*.js', 'popover/*.js', 'sidepanel/*.js', 'options/*.js', 'viewer/*.js', 'welcome/*.js', 'library/*.js'],
+    files: ['background.js', 'lib/!(i18n|trcore|dockey|store|speech).js', 'popup/*.js', 'popover/*.js', 'sidepanel/*.js', 'options/*.js', 'viewer/*.js', 'welcome/*.js', 'library/*.js'],
     languageOptions: { sourceType: 'module' }
   },
   {

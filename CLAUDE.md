@@ -15,7 +15,9 @@ Noto is a Chrome extension (Manifest V3) for reading papers with AI. Plain JavaS
 
 - `lib/llm.js` streams `{ type: 'text' | 'think' | 'limit' }` events for three wire formats (OpenAI-compatible, Anthropic, Ollama native). `lib/run.js` picks the provider for a request; `lib/client.js` calls it **directly from extension pages** (side panel, AI window, popover, reader) because a long request through the service worker can be cut off. Content scripts go through the background `llm` port instead.
 - `lib/context.js` decides what each request carries: the whole paper if it fits `docBudget()`, otherwise BM25 excerpts (`lib/longdoc.js`) and, for quick actions, cached section notes built by `buildDigest()`.
-- `content/content.js` runs on web pages **and** inside the reader (`viewer/viewer.html` loads it as a plain script); `isViewer` switches behaviour. It hosts the selection toolbar, highlights, the popover iframe, the AI-window iframe (`sidepanel/sidepanel.html?embed=1`) and web-page translation.
+- `content/*.js` (listed in `manifest.json` and `lib/storage.js` `CONTENT_FILES`) run as classic scripts on web pages **and** inside the reader (`viewer/viewer.html` loads them); they share state through `globalThis.__notoCore`, and `main.js` starts them. `isViewer` switches behaviour. They host the selection toolbar, highlights, the popover iframe, the AI-window iframe (`sidepanel/sidepanel.html?embed=1`), read-aloud and web-page translation.
+- Content scripts cannot read `chrome.storage` (`setAccessLevel('TRUSTED_CONTEXTS')`): API keys never reach web pages. They use `lib/store.js`, a message bridge in `background.js` limited to the key prefixes `hl:`, `trc:`, `meta:`. Host access beyond localhost/OpenAI/Anthropic is optional and requested through `lib/perms.js`.
+- Document keys come from `lib/dockey.js` (no fragment, credentials or token-like parameters). Token usage is recorded by `lib/run.js` into `lib/usage.js`; the user enters their own prices.
 - `lib/trcore.js` (classic script, `globalThis.NotoTr`) batches paragraphs as `[[n]]` blocks, parses the stream incrementally and caches by text hash.
 
 ## Testing
@@ -24,7 +26,7 @@ Noto is a Chrome extension (Manifest V3) for reading papers with AI. Plain JavaS
 cd tests && npm install && npm test     # CHROME_PATH=... to use an installed Chrome
 ```
 
-`tests/e2e.test.mjs` drives the extension against mock model servers in `tests/lib/server.mjs` (ports 31434/38000/38001/38080). The mock replies are keyed off prompt contents (translation system prompt, "search keywords", "分段閱讀一份長文件", JSON-highlight prompt), so if you change those prompts, update the mock. Wait for conditions with `until()` rather than fixed sleeps: the mock answers instantly.
+`npm test` runs lint, `i18n-keys`, `unit`, `refs`, `features` (library, onboarding, references, read-aloud, usage, storage lock), `e2e` and `en-ui`. `tests/e2e.test.mjs` drives the extension against mock model servers in `tests/lib/server.mjs` (ports 31434/38000/38001/38080). The mock replies are keyed off prompt contents (translation system prompt, "search keywords", "分段閱讀一份長文件", JSON-highlight prompt), so if you change those prompts, update the mock. Wait for conditions with `until()` rather than fixed sleeps: the mock answers instantly.
 
 ## Releasing
 
