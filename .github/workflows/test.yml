@@ -32,6 +32,15 @@ jobs:
       - name: Interface strings
         run: npm run test:i18n
 
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Features (library, onboarding, references, read-aloud, usage)
+        run: npm run test:features
+
       - name: End-to-end (Chinese interface)
         run: npm run test:e2e
 

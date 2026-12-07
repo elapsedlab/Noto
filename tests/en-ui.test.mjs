@@ -61,8 +61,8 @@ await page.evaluate(() => { const el = document.querySelector('article p:nth-of-
 await sleep(300);
 report('selection toolbar + floating button', await S('shadow', SKIP));
 const barText = await page.evaluate(() => document.querySelector('#noto-root').shadowRoot.querySelector('.bar').innerText.replace(/\n/g, ' | '));
-if (barText !== 'Explain | Translate | Ask | Scholar | Copy') failures++;
-console.log((barText === 'Explain | Translate | Ask | Scholar | Copy' ? 'PASS ' : 'FAIL ') + 'toolbar labels: ' + barText);
+if (barText !== 'Explain | Translate | Ask | Read | Scholar | Copy') failures++;
+console.log((barText === 'Explain | Translate | Ask | Read | Scholar | Copy' ? 'PASS ' : 'FAIL ') + 'toolbar labels: ' + barText);
 await page.evaluate(() => [...document.querySelector('#noto-root').shadowRoot.querySelectorAll('.bar button')].find((x) => x.textContent === 'Ask').click());
 await sleep(1500);
 const askF = page.frames().find((f) => f.url().includes('popover'));

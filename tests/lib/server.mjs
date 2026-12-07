@@ -65,7 +65,7 @@ http.createServer(async (req, res) => {
     }
     for (const c of chunks(reply(body))) { res.write(JSON.stringify({ message: { role: 'assistant', content: c }, done: false }) + '\n'); await tick(); }
     entry.t1 = Date.now();
-    return res.end(JSON.stringify({ done: true }) + '\n');
+    return res.end(JSON.stringify(/nousage/.test(body.model) ? { done: true } : { done: true, prompt_eval_count: 1200, eval_count: 340 }) + '\n');
   }
   res.writeHead(404); res.end();
 }).listen(31434, '127.0.0.1');
@@ -79,6 +79,7 @@ http.createServer(async (req, res) => {
   if ('max_tokens' in body && req.headers['x-team'] === 'strict') { res.writeHead(400, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ error: { message: "Unsupported parameter: 'max_tokens'. Use 'max_completion_tokens' instead." } })); }
   res.writeHead(200, { 'content-type': 'text/event-stream' });
   for (const c of chunks(reply(body))) { res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: c } }] })}\n\n`); await tick(); }
+  if (body.stream_options?.include_usage && !/nousage/.test(body.model)) res.write(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 900, completion_tokens: 120 } })}\n\n`);
   res.end('data: [DONE]\n\n');
 }).listen(38000, '127.0.0.1');
 
@@ -88,8 +89,9 @@ http.createServer(async (req, res) => {
   const body = JSON.parse(await read(req));
   log.push({ srv: 'anthropic', body, key: req.headers['x-api-key'], ver: req.headers['anthropic-version'], url: req.url });
   res.writeHead(200, { 'content-type': 'text/event-stream' });
-  res.write('event: message_start\ndata: {"type":"message_start"}\n\n');
+  res.write(`event: message_start\ndata: ${JSON.stringify({ type: 'message_start', message: { usage: { input_tokens: 700, output_tokens: 1 } } })}\n\n`);
   for (const c of chunks(reply(body))) res.write(`event: content_block_delta\ndata: ${JSON.stringify({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: c } })}\n\n`);
+  res.write(`event: message_delta\ndata: ${JSON.stringify({ type: 'message_delta', usage: { output_tokens: 80 } })}\n\n`);
   res.end('event: message_stop\ndata: {"type":"message_stop"}\n\n');
 }).listen(38001, '127.0.0.1');
 

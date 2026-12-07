@@ -293,7 +293,7 @@ await pop.setViewport({ width: 300, height: 420 });
 await pop.goto(E + 'popup/popup.html?tab=' + artTabId);
 await sleep(600);
 const menu = await pop.evaluate(() => ({ items: [...document.querySelectorAll('menu button')].filter((b) => b.offsetParent).map((b) => b.querySelector('.lb').textContent + (b.disabled ? '(x)' : '')), doc: document.querySelector('#doc').textContent, prov: document.querySelector('#provider').selectedOptions[0]?.text, model: document.querySelector('#model').textContent }));
-check('popup menu lists actions for an article', JSON.stringify(menu.items) === JSON.stringify(['AI 對話視窗', '全文摘要', '自動畫重點', '雙語翻譯此頁', '在側邊欄開啟', '開啟本機 PDF', '設定']) && menu.prov === 'Ollama', JSON.stringify(menu));
+check('popup menu lists actions for an article', JSON.stringify(menu.items) === JSON.stringify(['AI 對話視窗', '全文摘要', '自動畫重點', '雙語翻譯此頁', '在側邊欄開啟', '開啟本機 PDF', '文獻庫（搜尋所有論文）', '設定']) && menu.prov === 'Ollama', JSON.stringify(menu));
 await pop.screenshot({ path: out('shot-popup.png') });
 const nBefore = requests.length;
 await pop.evaluate(() => document.querySelector('#summary').click());

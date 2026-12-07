@@ -68,5 +68,20 @@ body.embed #doc { padding: 2px 0 6px; }
 .longmode { margin-top: 6px; padding: 6px 9px; border-radius: 8px; background: var(--accent-bg); color: var(--ink); font-size: 12px; line-height: 1.5; }
 .longmode b { color: var(--accent); }
 .longmode .btn { margin-top: 5px; }
-.ctxinfo { font-size: 11.5px; color: var(--ink-3); margin-top: 6px; }
+#refsView { flex: 1; overflow: auto; padding: 10px 12px 20px; }
+#refFilter { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; background: var(--paper); font-size: 13px; }
+.ref { border-top: 1px solid var(--line); padding: 9px 0; }
+.ref.focus { background: var(--accent-bg); margin: 0 -8px; padding: 9px 8px; border-radius: 8px; }
+.refText { font-size: 13px; overflow-wrap: anywhere; }
+.refText b { color: var(--accent); margin-right: 4px; }
+.ref .mt { font-size: 11.5px; color: var(--ink-3); margin: 2px 0 6px; }
+.refActions { display: flex; flex-wrap: wrap; gap: 6px; }
+.refActions a.btn { text-decoration: none; color: inherit; }
+.refWhere { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+.refWhere .cite { all: unset; cursor: pointer; font-size: 12px; color: var(--ink-2); padding: 4px 6px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.refWhere .cite:hover { border-color: var(--ink-3); }
+.refWhere .cite b { color: var(--accent); margin-right: 6px; }
+.refNote { font-size: 12.5px; padding: 6px 8px; margin: 8px 0; border-radius: 8px; background: var(--accent-bg); }
+#setup { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--accent-bg); font-size: 12.5px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.ctxinfo { font-size: 11.5px; color: var(--ink-3); margin-top: 6px; white-space: pre-line; }
 .msg.err { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; }

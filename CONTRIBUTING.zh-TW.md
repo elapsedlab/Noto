@@ -19,11 +19,11 @@ Noto 是純 JavaScript，不需要建置：儲存庫根目錄本身就是可以�
 ```bash
 cd tests
 npm install          # 同時下載對應版本的 Chrome for Testing
-npm test             # 介面字串、端對端（中文介面）、英文介面
+npm test             # lint、介面字串、單元測試、功能測試、端對端（中文介面）、英文介面
 ```
 
 - 想用已安裝的 Chrome、不另外下載：`PUPPETEER_SKIP_DOWNLOAD=1 npm install`，再執行 `CHROME_PATH=/path/to/chrome npm test`。
-- 只跑其中一部分：`npm run test:i18n`、`npm run test:e2e`、`npm run test:en`。
+- 只跑其中一部分：`npm run lint`、`npm run test:i18n`、`npm run test:unit`、`npm run test:features`、`npm run test:e2e`、`npm run test:en`。
 - 每個步驟的截圖會存到 `tests/output/`（已在 .gitignore 中）；CI 也會把截圖上傳成 artifact。
 - 模擬伺服器使用 31434、38000、38001、38080 埠，不會影響你本機在預設埠上跑的 Ollama 或 vLLM。
 
@@ -38,7 +38,7 @@ npm test             # 介面字串、端對端（中文介面）、英文介面
 | 送給模型的提示詞 | `lib/prompts.js`（翻譯提示詞在 `lib/trcore.js`） |
 | 新的模型 API 格式 | `lib/llm.js`（串流輸出 `{ type: 'text' \| 'think' }` 事件） |
 | 長文處理 | `lib/longdoc.js`（分段、檢索、筆記）、`lib/context.js`（每次請求送出什麼） |
-| 網頁上的介面（工具列、螢光筆、翻譯、AI 視窗外框） | `content/content.js` |
+| 網頁上的介面（工具列、螢光筆、翻譯、AI 視窗外框） | `content/`（`core.js` 共用狀態、`toolbar.js`、`highlights.js`、`translate.js`、`speak.js`、`dock.js`；由 `main.js` 啟動） |
 | 對話介面（側邊欄與 AI 視窗） | `sidepanel/` |
 | PDF 閱讀器 | `viewer/` |
 

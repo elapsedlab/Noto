@@ -194,6 +194,18 @@ $('copy').onclick = async () => {
   $('copy').textContent = L('common.copied');
   setTimeout(() => ($('copy').textContent = L('common.copy')), 1200);
 };
+// Read the latest answer aloud, highlighting the sentence being spoken.
+let reading = null;
+if (globalThis.NotoSpeech?.supported) {
+  $('read').hidden = false;
+  $('read').onclick = () => {
+    if (reading && reading.state !== 'stopped') { reading.stop(); return; }
+    const body = [...thread.querySelectorAll('.md')].pop();
+    const items = body ? NotoSpeech.units(body) : [];
+    if (!items.length) return;
+    reading = NotoSpeech.play(items, { rate: settings?.ttsRate || 1, onState: (s) => { $('read').textContent = L(s === 'stopped' ? 'spk.read' : 'spk.readStop'); } });
+  };
+}
 $('redo').onclick = () => {
   cancel?.();
   if (!job) return;

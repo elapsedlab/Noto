@@ -1,13 +1,21 @@
+import './lib/dockey.js';
+import './lib/store.js';
 import './lib/i18n.js';
-import { getSettings, CONTENT_FILES } from './lib/storage.js';
+import { getSettings, saveSettings, normalizeSettings, publicSettings, CONTENT_FILES } from './lib/storage.js';
 import { streamChat, listModels, detectContext } from './lib/llm.js';
 import { runRequest } from './lib/run.js';
+import { migrateDocKeys } from './lib/migrate.js';
 
 const VIEWER = chrome.runtime.getURL('viewer/viewer.html');
 const viewerUrl = (file) => `${VIEWER}?file=${encodeURIComponent(file)}`;
 const isViewerTab = (tab) => !!tab?.url?.startsWith(VIEWER);
 
 // ---------- setup ----------
+
+// Content scripts share a process with untrusted web pages, so they get no direct access to storage.local
+// (it holds API keys). They use the 'noto-store' messages below, which only expose an allow-list of keys.
+const lockStorage = () => { try { chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {}); } catch { /* old Chrome */ } };
+lockStorage();
 
 const L = (k, v) => globalThis.NotoI18n.t(k, v);
 
@@ -26,11 +34,13 @@ async function setupMenus() {
 }
 
 chrome.runtime.onInstalled.addListener(async (details) => {
+  lockStorage();
+  await migrateDocKeys();
   await setupMenus();
   await syncOriginRules();
-  if (details.reason === 'install') chrome.runtime.openOptionsPage();
+  if (details.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('welcome/welcome.html') });
 });
-chrome.runtime.onStartup.addListener(() => { syncOriginRules(); setupMenus(); });
+chrome.runtime.onStartup.addListener(() => { lockStorage(); syncOriginRules(); setupMenus(); });
 // The toolbar icon opens the popup menu; the side panel is one of its entries.
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
 
@@ -41,10 +51,54 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || !changes.settings) return;
+  if (area !== 'local') return;
+  broadcastToTabs(changes);
+  if (!changes.settings) return;
   syncOriginRules();
   if (changes.settings.oldValue?.uiLang !== changes.settings.newValue?.uiLang) setupMenus();
 });
+
+// ---------- storage bridge for content scripts ----------
+
+const CONTENT_KEYS = /^(hl|trc|meta):/;
+
+async function broadcastToTabs(changes) {
+  const out = {};
+  for (const [k, c] of Object.entries(changes)) {
+    if (k.startsWith('hl:')) out[k] = { newValue: c.newValue };
+    else if (k === 'settings') out[k] = { newValue: publicSettings(c.newValue) };
+  }
+  if (!Object.keys(out).length) return;
+  for (const t of await chrome.tabs.query({})) {
+    if (t.id != null) chrome.tabs.sendMessage(t.id, { type: 'noto-store-changed', changes: out }).catch(() => {});
+  }
+}
+
+const hostOk = (h) => typeof h === 'string' && /^[a-z0-9.\-:\[\]]{1,253}$/i.test(h);
+
+async function handleStore(msg) {
+  switch (msg.op) {
+    case 'get':
+      if (!CONTENT_KEYS.test(msg.key || '')) return { error: 'key not allowed' };
+      return { value: (await chrome.storage.local.get(msg.key))[msg.key] };
+    case 'set':
+      if (!CONTENT_KEYS.test(msg.key || '')) return { error: 'key not allowed' };
+      await chrome.storage.local.set({ [msg.key]: msg.value });
+      return { ok: true };
+    case 'settings':
+      return { settings: publicSettings((await chrome.storage.local.get('settings')).settings) };
+    case 'consent': {
+      const s = normalizeSettings((await chrome.storage.local.get('settings')).settings);
+      if (msg.action === 'translate' && hostOk(msg.value)) await saveSettings({ translateConsent: { ...s.translateConsent, [msg.value]: true } });
+      else if (msg.action === 'exclude' && hostOk(msg.value)) await saveSettings({ translateExcluded: [...new Set([...(s.translateExcluded || []), msg.value.toLowerCase()])] });
+      else if (msg.action === 'rate' && Number(msg.value) >= 0.5 && Number(msg.value) <= 3) await saveSettings({ ttsRate: Number(msg.value) });
+      else return { error: 'bad request' };
+      return { ok: true };
+    }
+  }
+  return { error: 'bad request' };
+}
+
 
 // Local servers such as Ollama answer 403 to requests whose Origin is chrome-extension://….
 // For providers that opt in, rewrite Origin on *this extension's own* requests to the server's origin.
@@ -86,6 +140,7 @@ chrome.runtime.onConnect.addListener((port) => {
       for await (const ev of runRequest(msg.req, ctrl.signal)) {
         if (ev.type === 'text') post({ type: 'delta', text: ev.text });
         else if (ev.type === 'think') post({ type: 'think', text: ev.text });
+        // usage events are recorded by runRequest itself
       }
       post({ type: 'done' });
     } catch (e) {
@@ -122,6 +177,9 @@ function openPanel(tab, pending) {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   switch (msg?.type) {
+    case 'noto-store':
+      handleStore(msg).then(sendResponse, (e) => sendResponse({ error: e.message }));
+      return true;
     case 'listModels':
       listModels(msg.provider).then((models) => sendResponse({ ok: true, models }), (e) => sendResponse({ ok: false, error: e.message }));
       return true;
@@ -212,18 +270,25 @@ async function shouldRedirect(tabId) {
   return s.pdfOpenMode === 'auto';
 }
 
-chrome.webRequest.onHeadersReceived.addListener(
-  (d) => {
-    if (d.tabId < 0 || d.method !== 'GET' || d.statusCode !== 200) return;
-    const h = Object.fromEntries((d.responseHeaders || []).map((x) => [x.name.toLowerCase(), x.value || '']));
-    const type = (h['content-type'] || '').toLowerCase();
-    const isPdf = type.startsWith('application/pdf') || (type.startsWith('application/octet-stream') && /\.pdf($|\?)/i.test(d.url));
-    if (!isPdf || /attachment/i.test(h['content-disposition'] || '')) return;
-    shouldRedirect(d.tabId).then((yes) => { if (yes) chrome.tabs.update(d.tabId, { url: viewerUrl(d.url) }); });
-  },
-  { urls: ['http://*/*', 'https://*/*'], types: ['main_frame'] },
-  ['responseHeaders']
-);
+// The webRequest events only cover sites the user has granted. Automatic opening on arbitrary sites needs
+// the optional all-sites access, which is requested when the user picks "open PDFs automatically" in the
+// settings (see lib/perms.js); the listener is registered again when access is granted.
+function onPdfHeaders(d) {
+  if (d.tabId < 0 || d.method !== 'GET' || d.statusCode !== 200) return;
+  const h = Object.fromEntries((d.responseHeaders || []).map((x) => [x.name.toLowerCase(), x.value || '']));
+  const type = (h['content-type'] || '').toLowerCase();
+  const isPdf = type.startsWith('application/pdf') || (type.startsWith('application/octet-stream') && /\.pdf($|\?)/i.test(d.url));
+  if (!isPdf || /attachment/i.test(h['content-disposition'] || '')) return;
+  shouldRedirect(d.tabId).then((yes) => { if (yes) chrome.tabs.update(d.tabId, { url: viewerUrl(d.url) }); });
+}
+
+function registerPdfRedirect() {
+  if (!chrome.webRequest?.onHeadersReceived) return;
+  chrome.webRequest.onHeadersReceived.removeListener(onPdfHeaders);
+  chrome.webRequest.onHeadersReceived.addListener(onPdfHeaders, { urls: ['http://*/*', 'https://*/*'], types: ['main_frame'] }, ['responseHeaders']);
+}
+registerPdfRedirect();
+chrome.permissions.onAdded.addListener(registerPdfRedirect);
 
 // file:// PDFs never reach webRequest with headers, so match them by URL.
 chrome.tabs.onUpdated.addListener((tabId, change) => {
