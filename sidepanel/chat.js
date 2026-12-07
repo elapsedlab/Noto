@@ -1,0 +1,249 @@
+import { saveSettings } from '../lib/storage.js';
+import { paperSystem } from '../lib/prompts.js';
+import { streamLLM } from '../lib/client.js';
+import { renderMarkdown } from '../lib/markdown.js';
+import { answerView } from '../lib/answer.js';
+import { planContext } from '../lib/context.js';
+import { resolveProvider } from '../lib/run.js';
+import { S, L, $, thread, main } from './state.js';
+import { renderDocMeta } from './docmeta.js';
+import { decorate } from './jumps.js';
+
+// ---------- chat ----------
+
+export const chatKey = () => (S.doc?.key ? 'chat:' + S.doc.key : null);
+
+export async function loadHistory() {
+  const k = chatKey();
+  S.history = k ? (await chrome.storage.local.get(k))[k] || [] : [];
+  renderThread();
+}
+export function persist() {
+  const k = chatKey();
+  if (k) chrome.storage.local.set({ [k]: S.history.slice(-80) });
+}
+
+export function bubble(m) {
+  const el = document.createElement('div');
+  el.className = 'msg ' + (m.role === 'note' ? 'sys' : m.role);
+  if (m.role === 'user') {
+    if (m.quote) {
+      const q = document.createElement('span');
+      q.className = 'cite';
+      q.textContent = m.quote;
+      el.append(q);
+    }
+    el.append(m.action ? L('qa.' + m.action) : m.label || m.text || m.content);
+  } else if (m.role === 'note') {
+    el.textContent = m.content;
+  } else {
+    const body = document.createElement('div');
+    body.className = 'md';
+    body.innerHTML = renderMarkdown(m.content);
+    el.append(body);
+    const row = decorate(body);
+    if (row) el.append(row);
+    el.append(tools(() => m.content));
+  }
+  return el;
+}
+
+export function tools(getText) {
+  const t = document.createElement('div');
+  t.className = 'tools';
+  const c = document.createElement('button');
+  c.className = 'btn ghost sm';
+  c.textContent = L('common.copy');
+  c.onclick = async () => { await navigator.clipboard.writeText(getText()).catch(() => {}); c.textContent = L('common.copied'); setTimeout(() => (c.textContent = L('common.copy')), 1200); };
+  t.append(c);
+  return t;
+}
+
+export function renderThread() {
+  thread.textContent = '';
+  if (!S.history.length) {
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = S.doc?.text ? L('chat.empty') : '';
+    thread.append(e);
+    return;
+  }
+  for (const m of S.history) thread.append(bubble(m));
+  scrollEnd(true);
+}
+export function scrollEnd(force) {
+  if (force || main.scrollHeight - main.scrollTop - main.clientHeight < 60) main.scrollTop = main.scrollHeight;
+}
+
+export function setBusy(on) {
+  $('send').hidden = on;
+  $('stop').hidden = !on;
+  document.querySelectorAll('#quick button:not(#trToggle)').forEach((b) => (b.disabled = on));
+}
+
+export function showError(message, actions = []) {
+  const err = document.createElement('div');
+  err.className = 'msg err';
+  const t = document.createElement('div');
+  t.textContent = message;
+  err.append(t);
+  if (actions.length) {
+    const row = document.createElement('div');
+    row.className = 'errActions';
+    for (const [label, fn] of actions) {
+      const b = document.createElement('button');
+      b.className = 'btn sm';
+      b.textContent = label;
+      b.onclick = () => { err.remove(); fn(); };
+      row.append(b);
+    }
+    err.append(row);
+  }
+  thread.append(err);
+  scrollEnd(true);
+  return err;
+}
+
+export async function updateActiveProvider(patch) {
+  const providers = S.settings.providers.map((p) => (p.id === S.settings.activeProviderId ? { ...p, ...patch } : p));
+  S.settings = await saveSettings({ providers });
+}
+
+export function requireDoc() {
+  if (S.doc?.text) return true;
+  showError(S.doc?.error || L('doc.nothing'));
+  return false;
+}
+
+export function ask(content, extra = {}, opts = {}) {
+  if (S.cancel || !requireDoc()) return;
+  thread.querySelector('.empty')?.remove();
+  if (!opts.retry) {
+    const userMsg = { role: 'user', content, ...extra };
+    S.history.push(userMsg);
+    thread.append(bubble(userMsg));
+  }
+
+  const el = document.createElement('div');
+  el.className = 'msg assistant';
+  thread.append(el);
+  scrollEnd(true);
+  const view = answerView(el);
+  setBusy(true);
+  const ctrl = new AbortController();
+  let stop = null;
+  let ctxInfo = '';
+  let done = false;
+
+  const retry = () => ask(content, extra, { retry: true });
+  const finish = (ok) => {
+    if (done) return;
+    done = true;
+    S.cancel = null;
+    setBusy(false);
+    view.finish();
+    if (view.text.trim()) {
+      S.history.push({ role: 'assistant', content: view.text });
+      if (ctxInfo) { const i = document.createElement('div'); i.className = 'ctxinfo'; i.textContent = ctxInfo; el.append(i); }
+      const row = decorate(view.body);
+      if (row) el.append(row);
+      el.append(tools(() => view.text));
+    } else {
+      const thought = view.thought.length;
+      if (!thought) el.remove();
+      else { view.body.remove(); }
+      if (ok) emptyAnswer(thought, retry);
+    }
+    persist();
+  };
+
+  S.cancel = () => { ctrl.abort(); stop?.(); finish(false); };
+
+  (async () => {
+    let plan;
+    try {
+      plan = await planContext({
+        settings: S.settings, doc: S.doc, query: extra.text || content, wantDigest: !!extra.action, signal: ctrl.signal,
+        onStatus: (label, frac) => { view.setStatus(label, frac); scrollEnd(false); }
+      });
+    } catch (e) {
+      if (e.name === 'AbortError' || done) return;
+      finish(false);
+      showError(e.message, [[L('common.retry'), retry]]);
+      return;
+    }
+    if (done) return;
+    ctxInfo = plan.info;
+    view.resetWait();
+    if (plan.mode !== 'full') renderDocMeta();
+    const messages = S.history.filter((m) => m.role === 'user' || m.role === 'assistant').slice(-8).map((m) => ({ role: m.role, content: m.content }));
+    stop = streamLLM({ system: paperSystem(S.settings, S.doc, plan), messages }, {
+      onThink(t) { view.onThink(t); },
+      onDelta(t) { view.onDelta(t); scrollEnd(false); },
+      onLimit() { view.onLimit(); },
+      onDone() { finish(true); },
+      onError(e) { finish(false); showError(e.message, [[L('common.retry'), retry], [L('common.openSettings'), () => chrome.runtime.openOptionsPage()]]); }
+    });
+  })();
+}
+
+export function emptyAnswer(thought, retry) {
+  const p = resolveProvider(S.settings);
+  if (thought) {
+    showError(L('err.thinkOnly', { n: thought.toLocaleString() }), [
+      [L('err.thinkOff'), async () => { await updateActiveProvider({ think: 'off' }); retry(); }],
+      [L('err.doubleTokens'), async () => { S.settings = await saveSettings({ maxTokens: Math.min(64000, (S.settings.maxTokens || 4096) * 2) }); retry(); }],
+      [L('common.retry'), retry]
+    ]);
+  } else {
+    const hint = p.type === 'ollama' ? L('err.ollamaHint', { ctx: p.numCtx || L('common.default') }) : '';
+    showError(L('err.empty') + hint, [[L('common.retry'), retry], [L('common.openSettings'), () => chrome.runtime.openOptionsPage()]]);
+  }
+}
+
+export async function buildNotesNow() {
+  if (S.cancel || !requireDoc()) return;
+  thread.querySelector('.empty')?.remove();
+  const el = document.createElement('div');
+  el.className = 'msg assistant';
+  thread.append(el);
+  const view = answerView(el);
+  setBusy(true);
+  const ctrl = new AbortController();
+  const end = (msg) => { S.cancel = null; setBusy(false); view.finish(); view.body.remove(); if (msg) { const n = document.createElement('div'); n.className = 'muted'; n.textContent = msg; el.append(n); } };
+  S.cancel = () => { ctrl.abort(); end(L('notes.paused')); };
+  try {
+    await planContext({ settings: S.settings, doc: S.doc, wantDigest: true, signal: ctrl.signal, onStatus: (l, f) => view.setStatus(l, f) });
+    end(L('notes.built'));
+    renderDocMeta();
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    end('');
+    el.remove();
+    showError(e.message, [[L('common.retry'), buildNotesNow]]);
+  }
+}
+
+export function sendInput() {
+  const text = $('input').value.trim();
+  if (!text || S.cancel) return;
+  const content = S.quote ? `關於文中這段文字：\n> ${S.quote.replace(/\n+/g, ' ')}\n\n${text}` : text;
+  const extra = S.quote ? { quote: S.quote, text } : {};
+  if (!requireDoc()) return;
+  $('input').value = '';
+  autosize();
+  setQuote('');
+  ask(content, extra);
+}
+
+export function setQuote(q) {
+  S.quote = (q || '').trim();
+  $('quoteChip').hidden = !S.quote;
+  $('quoteText').textContent = S.quote;
+}
+
+export function autosize() {
+  const i = $('input');
+  i.style.height = 'auto';
+  i.style.height = Math.min(i.scrollHeight + 2, 160) + 'px';
+}

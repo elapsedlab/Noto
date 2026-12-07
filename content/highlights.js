@@ -4,7 +4,7 @@
   const N = globalThis.__notoCore;
   if (!N || N.loaded.has('highlights')) return;
   N.loaded.add('highlights');
-  const { isViewer, L, COLORS, docKey, wait, normalize, buildIndex, findRange, textNodesIn, occurrenceOf } = N;
+  const { isViewer, L, COLORS, docKey, docTitle, wait, normalize, buildIndex, findRange, textNodesIn, occurrenceOf } = N;
 
   // ---------- highlights ----------
 
@@ -44,11 +44,14 @@
   async function loadHighlights() {
     const k = hlKey();
     if (!k) return [];
-    return (await chrome.storage.local.get(k))[k] || [];
+    return (await NotoStore.get(k)) || [];
   }
   async function saveHighlights(list) {
     const k = hlKey();
-    if (k) await chrome.storage.local.set({ [k]: list });
+    if (!k) return;
+    await NotoStore.set(k, list);
+    // The library lists every document that has highlights (see library/library.js).
+    if (list.length) NotoStore.set('meta:' + docKey(), { key: docKey(), title: docTitle(), url: /^(https?|file):/.test(docKey()) ? docKey() : '', pages: window.__notoDoc?.pages || 0, updated: Date.now() }).catch(() => {});
   }
 
   const pageRoot = (n) => document.querySelector(`.page[data-page-number="${n}"] .textLayer`);
@@ -205,8 +208,8 @@
     return { ok: false, page: target };
   }
 
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && hlKey() && changes[hlKey()]) reconcile();
+  NotoStore.onChanged((changes) => {
+    if (hlKey() && changes[hlKey()]) reconcile();
   });
   document.addEventListener('noto-textlayer', (e) => reconcile(e.detail.pageNumber));
   document.addEventListener('noto-docready', () => reconcile());

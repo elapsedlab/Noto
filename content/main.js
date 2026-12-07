@@ -59,7 +59,7 @@
     if (isViewer || document.contentType !== 'application/pdf' || window.top !== window) return;
     await globalThis.NotoI18n.ready;
     let mode = 'button';
-    try { mode = (await chrome.storage.local.get('settings')).settings?.pdfOpenMode || 'button'; } catch { /* default */ }
+    try { mode = (await NotoStore.settings()).pdfOpenMode || 'button'; } catch { /* default */ }
     if (mode === 'off') return;
     const s = document.createElement('style');
     s.textContent = `
@@ -101,5 +101,5 @@
   pdfButton();
 
   // Shared with the bundled reader (same window there).
-  window.__notoApi = { openPopover, normalize, reconcile, jumpTo, openDock, trToggle };
+  window.__notoApi = { openPopover, normalize, reconcile, jumpTo, openDock, trToggle, translateGate: N.translateGate };
 })();

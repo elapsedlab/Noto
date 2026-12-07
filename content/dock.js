@@ -49,7 +49,7 @@
     fabHide.title = L('fab.hideTip');
     if (window.top !== window || document.contentType === 'application/pdf') return;
     let mode = 'articles';
-    try { mode = (await chrome.storage.local.get('settings')).settings?.fabMode || 'articles'; } catch { /* default */ }
+    try { mode = (await NotoStore.settings()).fabMode || 'articles'; } catch { /* default */ }
     if (mode === 'off') fabAllowed = false;
     else if (isViewer || mode === 'all') fabAllowed = true;
     else if (mode === 'articles') {
@@ -63,7 +63,7 @@
   }
   if (isViewer) document.addEventListener('noto-docready', initFab, { once: true });
   else setTimeout(initFab, 600);
-  chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) initFab(); });
+  NotoStore.onChanged((ch) => { if (ch.settings) initFab(); });
 
   function openDock(opts = {}) {
     mount();
