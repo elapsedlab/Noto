@@ -10,7 +10,7 @@ version=$(node -p "require('./manifest.json').version")
 out="dist/noto-${version}.zip"
 
 files=(
-  manifest.json _locales background.js content icons lib options popover popup sidepanel vendor viewer
+  manifest.json _locales background.js content icons lib library options popover popup sidepanel vendor viewer welcome
   LICENSE THIRD_PARTY_NOTICES.md
 )
 for f in "${files[@]}"; do

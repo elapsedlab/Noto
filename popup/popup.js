@@ -55,6 +55,7 @@ async function init() {
     // Must stay synchronous: sidePanel.open needs the click's user gesture.
     chrome.sidePanel.open({ tabId: tab.id }).then(() => window.close(), () => window.close());
   };
+  $('library').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('library/library.html') }); window.close(); };
   $('settings').onclick = () => { chrome.runtime.openOptionsPage(); window.close(); };
   $('local').onclick = () => { chrome.tabs.create({ url: VIEWER }); window.close(); };
   $('dock').onclick = () => dock();

@@ -1,4 +1,6 @@
 import { getSettings, saveSettings, PRESETS, newId } from '../lib/storage.js';
+import { requestAccess, requestAutoPdf, hasAllSites, requestAllSites } from '../lib/perms.js';
+import { loadUsage, resetUsage, summarize, formatCost, today, thisMonth } from '../lib/usage.js';
 
 const L = (k, v) => globalThis.NotoI18n.t(k, v);
 const $ = (id) => document.getElementById(id);
@@ -58,7 +60,7 @@ function providerCard(p) {
   type.onchange = async () => { await update({ type: type.value }); render(); };
 
   const base = input('url', p.baseUrl, p.type === 'anthropic' ? 'https://api.anthropic.com' : p.type === 'ollama' ? 'http://localhost:11434' : 'https://…/v1');
-  base.onchange = () => update({ baseUrl: base.value.trim() });
+  base.onchange = () => { update({ baseUrl: base.value.trim() }); requestAccess(base.value.trim()); };
 
   const key = input('password', p.apiKey, p.type === 'ollama' ? L('o.keyPhOllama') : L('o.keyPh'));
   key.onchange = () => update({ apiKey: key.value.trim() });
@@ -101,6 +103,19 @@ function providerCard(p) {
   for (const [v, t] of [['auto', L('o.thinkAuto')], ['off', L('o.thinkOff')]]) thinkSel.append(new Option(t, v, false, (p.think || 'auto') === v));
   thinkSel.onchange = () => update({ think: thinkSel.value });
   grid.append(ctxLabel, field(L('o.think'), thinkSel));
+
+  // Prices (per 1M tokens) are typed in by the user; they only feed the usage and cost display.
+  const price = (key) => {
+    const i = input('number', p[key] || '');
+    i.min = 0; i.step = 'any'; i.placeholder = '0';
+    i.onchange = () => update({ [key]: Math.max(0, Number(i.value) || 0) });
+    return i;
+  };
+  grid.append(field(L('o.priceIn', { c: settings.currency }), price('priceIn')), field(L('o.priceOut', { c: settings.currency }), price('priceOut')));
+  const priceHint = document.createElement('div');
+  priceHint.className = 'hint full';
+  priceHint.textContent = L('o.priceHint');
+  grid.append(priceHint);
   const ctxHint = document.createElement('div');
   ctxHint.className = 'hint full';
   ctxHint.textContent = p.type === 'ollama'
@@ -142,7 +157,15 @@ function providerCard(p) {
   const test = document.createElement('button');
   test.className = 'btn sm';
   test.textContent = L('o.test');
+  // Hosts beyond localhost / the OpenAI and Anthropic APIs need the user's approval (a browser prompt).
+  const access = async () => {
+    if (await requestAccess(p.baseUrl)) return true;
+    show(false, L('o.accessDenied', { host: (() => { try { return new URL(p.baseUrl).host; } catch { return p.baseUrl; } })() }));
+    return false;
+  };
+
   test.onclick = async () => {
+    if (!(await access())) return;
     show(true, L('o.testing'));
     const r = await chrome.runtime.sendMessage({ type: 'testProvider', provider: p });
     if (!r.ok) return show(false, '✗ ' + r.error);
@@ -152,6 +175,7 @@ function providerCard(p) {
   };
 
   detect.onclick = async () => {
+    if (!(await access())) return;
     show(true, L('o.detecting'));
     const r = await chrome.runtime.sendMessage({ type: 'detectContext', provider: p });
     if (!r.ok) return show(false, '✗ ' + r.error);
@@ -165,6 +189,7 @@ function providerCard(p) {
   };
 
   fetchBtn.onclick = async () => {
+    if (!(await access())) return;
     show(true, L('o.loadingModels'));
     const r = await chrome.runtime.sendMessage({ type: 'listModels', provider: p });
     if (!r.ok) return show(false, '✗ ' + r.error);
@@ -234,8 +259,124 @@ async function init() {
   for (const p of settings.providers) tp.append(new Option(p.name, p.id, false, p.id === settings.translateProviderId));
   tp.onchange = () => save({ translateProviderId: tp.value });
   bind('customPrompt', 'customPrompt');
-  bind('pdfOpenMode', 'pdfOpenMode');
   bind('fabMode', 'fabMode');
+  bind('currency', 'currency', (v) => v.trim().slice(0, 6) || '$');
+
+  // Automatic PDF opening watches every navigation, so it asks for the optional webRequest + site access.
+  const pdf = $('pdfOpenMode');
+  pdf.value = settings.pdfOpenMode;
+  pdf.onchange = async () => {
+    if (pdf.value === 'auto' && !(await requestAutoPdf())) {
+      pdf.value = settings.pdfOpenMode === 'auto' ? 'button' : settings.pdfOpenMode;
+      return;
+    }
+    save({ pdfOpenMode: pdf.value });
+  };
+
+  initPrivacy();
+  initAccess();
+  initUsage();
+}
+
+// ---------- privacy: where page translation may run ----------
+
+function initPrivacy() {
+  const ex = $('translateExcluded');
+  ex.value = (settings.translateExcluded || []).join('\n');
+  ex.onchange = () => {
+    const list = [...new Set(ex.value.split(/[\s,]+/).map((h) => h.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '')).filter(Boolean))];
+    ex.value = list.join('\n');
+    save({ translateExcluded: list });
+  };
+  const box = $('consentList');
+  const draw = () => {
+    box.textContent = '';
+    const hosts = Object.keys(settings.translateConsent || {});
+    $('consentNone').hidden = hosts.length > 0;
+    for (const h of hosts) {
+      const row = document.createElement('div');
+      row.className = 'consentRow';
+      const name = document.createElement('code');
+      name.textContent = h;
+      const revoke = document.createElement('button');
+      revoke.className = 'btn ghost sm';
+      revoke.textContent = L('o.consentRevoke');
+      revoke.onclick = async () => {
+        const rest = { ...settings.translateConsent };
+        delete rest[h];
+        await save({ translateConsent: rest });
+        draw();
+      };
+      row.append(name, revoke);
+      box.append(row);
+    }
+  };
+  draw();
+}
+
+// ---------- site access (optional host permissions) ----------
+
+async function initAccess() {
+  const state = $('accessState');
+  const btn = $('accessAll');
+  const sync = async () => {
+    const on = await hasAllSites();
+    state.textContent = L(on ? 'o.accessOn' : 'o.accessOff');
+    btn.textContent = L(on ? 'o.accessRevoke' : 'o.accessGrant');
+    btn.onclick = async () => {
+      if (on) await chrome.permissions.remove({ origins: ['http://*/*', 'https://*/*'] });
+      else await requestAllSites();
+      sync();
+    };
+  };
+  sync();
+}
+
+// ---------- usage and cost ----------
+
+async function initUsage() {
+  const draw = async () => {
+    const usage = await loadUsage();
+    const cur = settings.currency || '$';
+    const periods = [['o.usageToday', (d) => d === today()], ['o.usageMonth', (d) => d.startsWith(thisMonth())], ['o.usageAll', () => true]];
+    const box = $('usageBox');
+    box.textContent = '';
+    const table = document.createElement('table');
+    table.className = 'usage';
+    const head = table.createTHead().insertRow();
+    for (const h of ['', 'o.usageIn', 'o.usageOut', 'o.usageCost']) { const th = document.createElement('th'); th.textContent = h ? L(h) : ''; head.append(th); }
+    const body = table.createTBody();
+    for (const [label, pick] of periods) {
+      const { total } = summarize(usage, pick);
+      const tr = body.insertRow();
+      tr.insertCell().textContent = L(label);
+      tr.insertCell().textContent = total.in.toLocaleString();
+      tr.insertCell().textContent = total.out.toLocaleString();
+      tr.insertCell().textContent = total.priced ? formatCost(total.cost, cur) : '—';
+    }
+    box.append(table);
+    const { rows } = summarize(usage, thisMonth().length ? (d) => d.startsWith(thisMonth()) : () => true);
+    if (rows.length) {
+      const h = document.createElement('div');
+      h.className = 'hint';
+      h.style.marginTop = '10px';
+      h.textContent = L('o.usageByModel');
+      const t2 = document.createElement('table');
+      t2.className = 'usage';
+      const b2 = t2.createTBody();
+      for (const r of rows) {
+        const tr = b2.insertRow();
+        tr.insertCell().textContent = r.name + (r.model ? ' · ' + r.model : '');
+        tr.insertCell().textContent = L('o.usageCalls', { n: r.calls });
+        tr.insertCell().textContent = (r.in + r.out).toLocaleString();
+        tr.insertCell().textContent = r.priced ? formatCost(r.cost, cur) : '—';
+      }
+      box.append(h, t2);
+    }
+  };
+  $('usageReset').onclick = async () => { if (confirm(L('o.usageResetConfirm'))) { await resetUsage(); draw(); } };
+  chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.usage) draw(); });
+  draw();
 }
 
 init();

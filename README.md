@@ -37,7 +37,11 @@ The interface is available in English and Traditional Chinese. It follows your b
 | Bilingual translation | Without leaving the page: on web pages, a translation appears under each paragraph (translated as you scroll, batched, keeps formulas and code, cached); in the PDF reader, a translation pane beside the page follows your scrolling, and clicking a paragraph marks the original |
 | Reasoning models | Shows the model's thinking and the wait time live; if it only thought and never answered, one click turns thinking off and retries, or doubles the output limit |
 | PDF reader | Built on PDF.js. When Chrome opens a PDF, an **Open with Noto** button appears bottom left (or open PDFs in Noto automatically, or turn it off, in settings). You can also drag in local files |
-| References | Select a reference → **Scholar** |
+| References | The **Refs** tab lists the paper's reference list; click an entry to find where it is cited, or ask about it. Select a reference → **Scholar** |
+| Library | Toolbar menu → **Library**: search across every paper you have read (titles, notes, highlights, chats), and export a paper's notes as Markdown |
+| Read aloud | Select text → **Read**, or read the page with its translation side by side, sentence by sentence (pause, skip, speed). Uses your browser's built-in voices; nothing is sent anywhere |
+| Usage and cost | Settings → **Usage and cost** counts tokens per request; enter your own price per million input and output tokens to see the cost |
+| First-run guide | A short setup page opens after install: pick a model, test the connection, done |
 
 ## Model endpoints
 
@@ -68,22 +72,30 @@ Change them at `chrome://extensions/shortcuts`. Where the floating button appear
 
 ## Privacy
 
-No backend and no analytics. Requests go directly from your browser to the endpoint you configure; with a local model, the paper never leaves your machine. Settings (including API keys), chats, highlights, long-paper notes and the translation cache stay in this browser's `chrome.storage.local`. See [PRIVACY.md](PRIVACY.md) for what each permission is used for.
+No backend and no analytics. Requests go directly from your browser to the endpoint you configure; with a local model, the paper never leaves your machine. Settings (including API keys), chats, highlights, long-paper notes, the translation cache and usage counts stay in this browser's `chrome.storage.local`, out of reach of web pages. Noto only reaches your own computer, OpenAI and Anthropic by default; other sites are requested when you need them. See [PRIVACY.md](PRIVACY.md) for what each permission is used for.
 
 ## Project structure
 
 ```
 manifest.json
 _locales/              Extension name, description and shortcut descriptions (en, zh_TW)
-background.js          Service worker: context menus, PDF redirect, Origin rules, model requests for content scripts
+background.js          Service worker: context menus, PDF redirect, Origin rules, model requests and storage bridge for content scripts
 lib/i18n.js            Interface strings (English, Traditional Chinese)
 lib/llm.js             Streaming for the three API formats, including reasoning (add new providers here)
 lib/longdoc.js         Long papers: token estimates, sections, BM25 retrieval, section notes
 lib/context.js         Decides whether a request sends the whole paper, excerpts or notes
 lib/trcore.js          Bilingual translation: batching, streaming parser, cache
 lib/prompts.js         All prompts (tune tone and summary formats here)
+lib/usage.js           Token usage and cost
+lib/refs.js            Reference-list parsing
+lib/speech.js          Sentence splitting and read-aloud
+lib/perms.js           Optional host permissions
+lib/store.js           Storage access for content scripts (through the background page)
+lib/dockey.js          Document keys (URLs without secrets)
 lib/markdown.js        Markdown + LaTeX rendering
-content/content.js     Selection toolbar, answer window, highlights, page translation, text extraction
+content/               Content scripts: selection toolbar, answer window, highlights, page translation, read-aloud, text extraction (main.js starts them)
+library/               Cross-paper library and search
+welcome/               First-run guide
 popover/               Explain / translate / ask answer window
 popup/                 Toolbar menu
 sidepanel/             Chat, quick actions, notes (also embedded in pages as the AI window: ?embed=1)
