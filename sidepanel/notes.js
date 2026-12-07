@@ -1,5 +1,8 @@
 import { S, L, $, SWATCH } from './state.js';
 import { toPage } from './page.js';
+import { docToMarkdown, downloadMarkdown } from '../lib/exportmd.js';
+import { loadDigest, digestKey } from '../lib/longdoc.js';
+import { resolveProvider } from '../lib/run.js';
 
 // ---------- notes (highlights) ----------
 
@@ -58,13 +61,19 @@ export async function renderNotes() {
   }
 }
 
+/** Everything Noto holds for this document as one Markdown file: highlights, chat and reading notes. */
 export async function exportNotes() {
-  const list = (await getNotes()).sort((a, b) => (a.page || 0) - (b.page || 0) || a.created - b.created);
-  if (!list.length) return;
-  const md = [`# ${S.doc.title || L('notes.titleFallback')}`, '', S.doc.url || '', '', ...list.map((h) => `> ${h.quote.replace(/\s+/g, ' ')}\n>\n> — ${[h.page ? 'p.' + h.page : '', typeLabel(h)].filter(Boolean).join(' · ') || L('notes.hlFallback')}\n`)].join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' }));
-  a.download = (S.doc.title || 'notes').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 80) + '.md';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const k = S.doc?.key;
+  if (!k) return;
+  const hl = await getNotes();
+  const chat = (await chrome.storage.local.get('chat:' + k))['chat:' + k] || [];
+  const digest = await loadDigest(digestKey(S.doc, resolveProvider(S.settings), S.settings.language));
+  if (!hl.length && !chat.length && !digest?.complete) return;
+  downloadMarkdown(S.doc.title, docToMarkdown(S.doc, { highlights: hl, chat, digest }));
+}
+
+/** Remember that this document has something in the library (see library/library.js). */
+export function rememberDoc() {
+  if (!S.doc?.key) return;
+  chrome.storage.local.set({ ['meta:' + S.doc.key]: { key: S.doc.key, title: S.doc.title || '', url: /^(https?|file):/.test(S.doc.key) ? S.doc.key : '', pages: S.doc.pages || 0, reader: !!S.doc.paged, updated: Date.now() } });
 }

@@ -9,6 +9,7 @@ import { loadHistory, persist, renderThread, showError, ask, sendInput, setQuote
 import { jump } from './jumps.js';
 import { autoHighlight } from './highlight.js';
 import { hlKey, renderNotes, exportNotes } from './notes.js';
+import { renderRefs } from './refs.js';
 
 async function loadDoc() {
   const token = ++S.loadToken;
@@ -48,6 +49,7 @@ async function loadDoc() {
 // ---------- provider / model picker ----------
 
 function renderProviders() {
+  $('setup').hidden = !!activeProvider(S.settings).model;
   const sel = $('provider');
   sel.textContent = '';
   for (const p of S.settings.providers) sel.append(new Option(p.name, p.id, false, p.id === S.settings.activeProviderId));
@@ -69,16 +71,21 @@ async function loadModels() {
 
 // ---------- wiring ----------
 
-function selectTab(notes) {
-  $('tabChat').setAttribute('aria-selected', String(!notes));
-  $('tabNotes').setAttribute('aria-selected', String(notes));
-  $('chatView').hidden = notes;
-  $('notesView').hidden = !notes;
-  $('composer').hidden = notes;
+/** which: 'chat' | 'notes' | 'refs' (true / false from older callers mean notes / chat). */
+function selectTab(which) {
+  if (which === true) which = 'notes';
+  else if (!which) which = 'chat';
+  for (const [name, id] of [['chat', 'Chat'], ['notes', 'Notes'], ['refs', 'Refs']]) {
+    $('tab' + id).setAttribute('aria-selected', String(which === name));
+    $(name + 'View').hidden = which !== name;
+  }
+  $('composer').hidden = which !== 'chat';
 }
 
-function runCommand(run) {
+/** run: a quick action key, 'highlight', or 'refs' (with `text` = a citation selected in the page). */
+function runCommand(run, text) {
   if (!run) return;
+  if (run === 'refs') { selectTab('refs'); renderRefs(text); return; }
   selectTab(false);
   if (run === 'highlight') return autoHighlight();
   const a = QUICK_ACTIONS.find((x) => x.key === run);
@@ -90,6 +97,7 @@ async function takePending() {
   if (!pendingAsk) return;
   await chrome.storage.session.remove('pendingAsk');
   if (Date.now() - pendingAsk.at > 30000) return;
+  if (pendingAsk.run === 'refs') { runCommand('refs', pendingAsk.quote); return; }
   selectTab(false);
   setQuote(pendingAsk.quote);
   $('input').focus();
@@ -133,9 +141,15 @@ async function init() {
   $('reload').onclick = loadDoc;
   $('clearChat').onclick = () => { S.cancel?.(); S.history = []; persist(); renderThread(); };
   $('settings').onclick = () => chrome.runtime.openOptionsPage();
+  $('setupBtn').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('welcome/welcome.html') });
   $('tabChat').onclick = () => selectTab(false);
-  $('tabNotes').onclick = () => { selectTab(true); renderNotes(); };
+  $('tabNotes').onclick = () => { selectTab('notes'); renderNotes(); };
+  $('tabRefs').onclick = () => { selectTab('refs'); renderRefs(); };
+  $('refFilter').oninput = () => renderRefs();
+  // hooks for modules that act on the chat
+  Object.assign(S, { ask, selectTab, setQuote });
   $('exportNotes').onclick = exportNotes;
+  $('openLibrary').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('library/library.html') });
   $('clearNotes').onclick = async () => { if (hlKey() && confirm(L('notes.clearConfirm'))) await chrome.storage.local.set({ [hlKey()]: [] }); };
 
   $('provider').onchange = async (e) => { S.settings = await saveSettings({ activeProviderId: e.target.value }); renderProviders(); };
@@ -166,12 +180,13 @@ async function init() {
     chrome.tabs.onUpdated.addListener((id, change) => { if (id === S.tab?.id && change.url) refresh(); });
     chrome.runtime.onMessage.addListener((msg, sender) => {
       if (msg?.type === 'dockRun' && sender.tab?.id === S.tab?.id) {
+        if (msg.run === 'refs') { runCommand('refs', msg.quote); return; }
         if (msg.quote) { selectTab(false); setQuote(msg.quote); $('input').focus(); }
         runCommand(msg.run);
       }
     });
   } else {
-    // Follow the active S.tab of this window.
+    // Follow the active tab of this window.
     const win = await chrome.windows.getCurrent();
     chrome.tabs.onActivated.addListener((info) => { if (info.windowId === win.id) refresh(); });
     chrome.tabs.onUpdated.addListener((id, change, t) => {
@@ -184,8 +199,11 @@ async function init() {
 
   await loadDoc();
   if (EMBED) {
-    if (params.get('quote')) { setQuote(params.get('quote')); $('input').focus(); }
-    runCommand(params.get('run'));
+    if (params.get('run') === 'refs') runCommand('refs', params.get('quote'));
+    else {
+      if (params.get('quote')) { setQuote(params.get('quote')); $('input').focus(); }
+      runCommand(params.get('run'));
+    }
   } else takePending();
 }
 

@@ -1,6 +1,7 @@
 import { saveSettings } from '../lib/storage.js';
 import { paperSystem } from '../lib/prompts.js';
-import { streamLLM } from '../lib/client.js';
+import { streamLLM, watchUsage } from '../lib/client.js';
+import { formatCost } from '../lib/usage.js';
 import { renderMarkdown } from '../lib/markdown.js';
 import { answerView } from '../lib/answer.js';
 import { planContext } from '../lib/context.js';
@@ -8,6 +9,7 @@ import { resolveProvider } from '../lib/run.js';
 import { S, L, $, thread, main } from './state.js';
 import { renderDocMeta } from './docmeta.js';
 import { decorate } from './jumps.js';
+import { rememberDoc } from './notes.js';
 
 // ---------- chat ----------
 
@@ -20,7 +22,9 @@ export async function loadHistory() {
 }
 export function persist() {
   const k = chatKey();
-  if (k) chrome.storage.local.set({ [k]: S.history.slice(-80) });
+  if (!k) return;
+  chrome.storage.local.set({ [k]: S.history.slice(-80) });
+  if (S.history.length) rememberDoc();
 }
 
 export function bubble(m) {
@@ -43,12 +47,12 @@ export function bubble(m) {
     el.append(body);
     const row = decorate(body);
     if (row) el.append(row);
-    el.append(tools(() => m.content));
+    el.append(tools(() => m.content, body));
   }
   return el;
 }
 
-export function tools(getText) {
+export function tools(getText, body) {
   const t = document.createElement('div');
   t.className = 'tools';
   const c = document.createElement('button');
@@ -56,7 +60,23 @@ export function tools(getText) {
   c.textContent = L('common.copy');
   c.onclick = async () => { await navigator.clipboard.writeText(getText()).catch(() => {}); c.textContent = L('common.copied'); setTimeout(() => (c.textContent = L('common.copy')), 1200); };
   t.append(c);
+  if (body && globalThis.NotoSpeech?.supported) t.append(readButton(body));
   return t;
+}
+
+/** Read an answer aloud, highlighting the sentence being spoken; click again to stop. */
+export function readButton(body) {
+  const b = document.createElement('button');
+  b.className = 'btn ghost sm';
+  b.textContent = L('spk.read');
+  let ctl = null;
+  b.onclick = () => {
+    if (ctl && ctl.state !== 'stopped') { ctl.stop(); return; }
+    const items = NotoSpeech.units(body);
+    if (!items.length) return;
+    ctl = NotoSpeech.play(items, { rate: S.settings?.ttsRate || 1, onState: (s) => { b.textContent = L(s === 'stopped' ? 'spk.read' : 'spk.readStop'); } });
+  };
+  return b;
 }
 
 export function renderThread() {
@@ -134,20 +154,28 @@ export function ask(content, extra = {}, opts = {}) {
   let stop = null;
   let ctxInfo = '';
   let done = false;
+  const used = { input: 0, output: 0, cost: 0, priced: false, estimated: false, calls: 0 };
+  const unwatch = watchUsage((u) => {
+    used.input += u.input; used.output += u.output; used.calls++;
+    if (u.estimated) used.estimated = true;
+    if (u.cost != null) { used.cost += u.cost; used.priced = true; }
+  });
 
   const retry = () => ask(content, extra, { retry: true });
   const finish = (ok) => {
     if (done) return;
     done = true;
+    unwatch();
     S.cancel = null;
     setBusy(false);
     view.finish();
     if (view.text.trim()) {
       S.history.push({ role: 'assistant', content: view.text });
-      if (ctxInfo) { const i = document.createElement('div'); i.className = 'ctxinfo'; i.textContent = ctxInfo; el.append(i); }
+      const info = [ctxInfo, usageLine(used)].filter(Boolean).join('\n');
+      if (info) { const i = document.createElement('div'); i.className = 'ctxinfo'; i.textContent = info; el.append(i); }
       const row = decorate(view.body);
       if (row) el.append(row);
-      el.append(tools(() => view.text));
+      el.append(tools(() => view.text, view.body));
     } else {
       const thought = view.thought.length;
       if (!thought) el.remove();
@@ -187,7 +215,16 @@ export function ask(content, extra = {}, opts = {}) {
   })();
 }
 
-export function emptyAnswer(thought, retry) {
+export /** "Input 12,345 · Output 678 tokens · about $0.0123" for everything this answer cost, notes included. */
+function usageLine(u) {
+  if (!u.calls) return '';
+  let s = L('chat.usage', { i: u.input.toLocaleString(), o: u.output.toLocaleString() });
+  if (u.priced) s += L('chat.usageCost', { cost: formatCost(u.cost, S.settings.currency) });
+  if (u.estimated) s += L('chat.usageEst');
+  return s;
+}
+
+function emptyAnswer(thought, retry) {
   const p = resolveProvider(S.settings);
   if (thought) {
     showError(L('err.thinkOnly', { n: thought.toLocaleString() }), [

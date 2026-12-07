@@ -48,10 +48,33 @@ const dynamic = {
   'o.type.': ['ollama', 'openai', 'anthropic'],
   'pop.title.': ['explain', 'translate', 'explainImage', 'ask', 'default'],
   'menu.': ['explain', 'translate', 'ask', 'dock', 'translatePage', 'explainImage', 'openPdfLink', 'openPdfPage'],
+  'w.where.': ['ollama', 'lmstudio', 'vllm', 'openai', 'anthropic', 'custom-openai'],
+  'o.usage': ['Today', 'Month', 'All', 'In', 'Out', 'Cost', 'ByModel', 'Calls', 'Reset', 'ResetConfirm'],
+  'o.access': ['On', 'Off', 'Grant', 'Revoke', 'Denied'],
+  'spk.': ['aria', 'pause', 'resume', 'prev', 'next', 'stop', 'rate', 'mode', 'both', 'orig', 'trans', 'pairs', 'pairsTip', 'none', 'read', 'readStop'],
   'preset.': ['ollama', 'vllm', 'lmstudio', 'openai', 'anthropic', 'custom-openai', 'custom-anthropic']
 };
 const dynMissing = Object.entries(dynamic).flatMap(([p, ks]) => ks.map((k) => p + k)).filter((k) => !en.has(k));
 dynMissing.length ? fail('runtime keys missing: ' + dynMissing.join(', ')) : pass('runtime-built keys are defined');
+
+// No hard-coded Chinese in user-visible code. Language names, regular expressions (language detection)
+// and model-facing prompts are the legitimate exceptions and are listed here.
+const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+const cjkAllowed = [
+  /\/.*[\u3040-\u9fff].*\/[gimsuy]*[.,;)]/, // regex literal
+  /繁體中文|简体中文|日本語|한국어/,                // language names
+  /=\s*\/\[.*\]\/[gimsuy]*;/,                 // character-class constants
+  /^\s*(\/\/|\*|\/\*|<!--)/,                  // comments
+  /class="ic">文<|關於文中這段文字/                              // prompt sent to the model
+];
+const cjkHits = [];
+for (const f of files) {
+  if (/store[\\/]|lib[\\/](prompts|trcore)\.js$/.test(f)) continue; // prompts are instructions for the model, not interface text
+  fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+    if (CJK.test(line) && !cjkAllowed.some((re) => re.test(line))) cjkHits.push(`${path.relative(EXT, f)}:${i + 1}`);
+  });
+}
+cjkHits.length ? fail('hard-coded CJK text (move it to lib/i18n.js): ' + cjkHits.join(', ')) : pass('no hard-coded CJK text in the interface code');
 
 // Chrome's own locale files (extension name, store description, shortcut descriptions).
 const loc = (l) => JSON.parse(fs.readFileSync(path.join(EXT, '_locales', l, 'messages.json'), 'utf8'));

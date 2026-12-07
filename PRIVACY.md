@@ -11,7 +11,7 @@ When you use an AI feature (explain, translate, ask, summarize, highlight, figur
 - a local server (Ollama, vLLM, LM Studio…) — the content stays on your machine or network;
 - a cloud or company endpoint (OpenAI, Anthropic, or an OpenAI/Anthropic-compatible gateway) — the content is handled under that provider's terms and privacy policy.
 
-Nothing is sent until you trigger a feature, except bilingual translation, which, once you turn it on for a page, translates paragraphs as they scroll into view.
+Nothing is sent until you trigger a feature, except bilingual translation, which, once you turn it on for a page, translates paragraphs as they scroll into view. Before the first translation to a cloud endpoint Noto asks you to confirm that the page text will leave your machine, and you can list sites that must never be translated (Settings → Privacy).
 
 ## What is stored, and where
 
@@ -19,7 +19,13 @@ Everything is kept in `chrome.storage.local` in your browser profile and is not 
 
 - your settings, including API keys and custom HTTP headers;
 - highlights, chat history and long-paper notes per document;
-- cached translations.
+- cached translations;
+- token counts per request (date, model, input and output tokens, estimated cost from the prices you entered) for the usage view, with no text of your prompts or answers;
+- the library index (document title, URL and counts) that powers cross-paper search.
+
+Document URLs are stored without the `#fragment`, credentials and token-like query parameters (`token`, `sig`, `X-Amz-*`, `utm_*` …), so signed download links are not kept.
+
+Web pages cannot reach your API keys: content scripts have no access to `chrome.storage` and only get the few keys they need (highlights, translation cache, document notes) through the background page.
 
 Remove the extension, or clear its data from `chrome://extensions`, to delete all of it.
 
@@ -27,7 +33,9 @@ Remove the extension, or clear its data from `chrome://extensions`, to delete al
 
 | Permission | Why |
 |---|---|
-| `<all_urls>` host access, `scripting` | Show the selection toolbar, highlights and translations on any page; read the page you ask about; download PDFs you open in the reader; reach the model endpoint you configure (any host). |
+| Host access: your own computer, `api.openai.com`, `api.anthropic.com` | Reach local models and the two hosted APIs out of the box. |
+| Optional host access (`<all_urls>`, requested when you need it) | Downloading PDFs from other sites, opening them automatically, and reaching a model endpoint on another host. Noto asks per site or per endpoint; you can revoke it in Settings → Site access. |
+| `scripting` | Show the selection toolbar, highlights and translations; read the page you ask about. |
 | `webRequest` | Detect when a tab navigates to a PDF, to offer or open the Noto reader. Requests are only observed, never read or changed. |
 | `declarativeNetRequestWithHostAccess` | Rewrite the `Origin` header on Noto's own requests to local servers that reject extension origins (opt-in per provider). |
 | `storage`, `unlimitedStorage` | Settings, highlights, notes and translation cache (long papers can produce large notes). |

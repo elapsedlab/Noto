@@ -37,7 +37,11 @@ Noto 是開源的 Chrome 擴充功能（Manifest V3），讓你在論文 PDF 與
 | 雙語翻譯 | 不離開頁面：網頁在每段下方插入譯文（捲到才翻、批次送出、保留公式與程式碼、有快取）；PDF 閱讀器右側開對照翻譯窗格，跟著頁面捲動，點譯文會標出原文 |
 | 推理模型 | 即時顯示思考過程與等待秒數；只思考沒寫出答案時，一鍵「關閉思考模式並重試」或「輸出上限加倍」 |
 | PDF 閱讀器 | 內建 PDF.js。用 Chrome 開啟 PDF 時左下角會出現「用 Noto 開啟」按鈕（設定可改為自動開啟或關閉），也可拖曳本機檔案 |
-| 查文獻 | 選取參考文獻文字 →「Scholar」 |
+| 參考文獻 | 「參考文獻」分頁列出論文的參考文獻清單；點一筆可找到文中引用處，或直接詢問它。選取參考文獻文字 →「Scholar」也能查文獻 |
+| 文獻庫 | 工具列選單 →「文獻庫」：跨所有讀過的論文搜尋（標題、筆記、螢光筆、對話），並可把一篇論文的筆記匯出成 Markdown |
+| 朗讀 | 選取文字 →「朗讀」，或把整頁連同譯文逐句對照朗讀（暫停、跳句、調速）。使用瀏覽器內建語音，不會傳送任何資料 |
+| 用量與費用 | 設定 →「用量與費用」逐次統計 token；填入你自己的每百萬輸入／輸出 token 單價即可看到費用 |
+| 首次引導 | 安裝後會開啟簡短的設定頁：選模型、測試連線，完成 |
 
 ## 模型端點
 
@@ -68,22 +72,30 @@ Noto 是開源的 Chrome 擴充功能（Manifest V3），讓你在論文 PDF 與
 
 ## 隱私
 
-沒有後端，也不收集任何使用資料。請求由瀏覽器直接送到你設定的端點；選本機模型時，論文內容不會離開你的電腦。設定（含 API Key）、對話、螢光筆、長文筆記與翻譯快取都只存在這個瀏覽器的 `chrome.storage.local`。各項權限的用途見 [PRIVACY.zh-TW.md](PRIVACY.zh-TW.md)。
+沒有後端，也不收集任何使用資料。請求由瀏覽器直接送到你設定的端點；選本機模型時，論文內容不會離開你的電腦。設定（含 API Key）、對話、螢光筆、長文筆記與翻譯快取與用量統計都只存在這個瀏覽器的 `chrome.storage.local`，網頁讀不到。Noto 預設只連到你的電腦、OpenAI 與 Anthropic，其他網站在需要時才會請你授權。各項權限的用途見 [PRIVACY.zh-TW.md](PRIVACY.zh-TW.md)。
 
 ## 專案結構
 
 ```
 manifest.json
 _locales/              擴充功能名稱、說明、快捷鍵說明（en、zh_TW）
-background.js          服務工作者：右鍵選單、PDF 轉址、Origin 規則、內容腳本的模型請求
+background.js          服務工作者：右鍵選單、PDF 轉址、Origin 規則、內容腳本的模型請求與儲存橋接
 lib/i18n.js            介面文字（繁體中文、English）
 lib/llm.js             三種 API 格式的串流實作，含思考內容（要加新供應者改這裡）
 lib/longdoc.js         長文：token 估算、分段、BM25 檢索、分段筆記
 lib/context.js         決定每次請求送出全文、節錄或筆記
 lib/trcore.js          雙語翻譯的批次、串流解析與快取
 lib/prompts.js         所有提示詞（要調整語氣、摘要格式改這裡）
+lib/usage.js           token 用量與費用
+lib/refs.js            參考文獻清單解析
+lib/speech.js          斷句與朗讀
+lib/perms.js           選用主機權限
+lib/store.js           內容腳本的儲存存取（經由背景頁）
+lib/dockey.js          文件鍵（去除機密的網址）
 lib/markdown.js        Markdown + LaTeX 渲染
-content/content.js     選取工具列、回答視窗、螢光筆、網頁翻譯、文字擷取
+content/               內容腳本：選取工具列、回答視窗、螢光筆、網頁翻譯、朗讀、文字擷取（由 main.js 啟動）
+library/               跨論文文獻庫與搜尋
+welcome/               首次引導
 popover/               解釋／翻譯／提問回答視窗
 popup/                 工具列圖示選單
 sidepanel/             對話、快速動作、筆記（也嵌入頁面成為浮動 AI 視窗：?embed=1）

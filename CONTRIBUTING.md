@@ -19,11 +19,11 @@ The tests drive the real extension in Chrome against mock model servers, so no m
 ```bash
 cd tests
 npm install          # also downloads a matching Chrome for Testing
-npm test             # interface strings, end-to-end (Chinese UI), English UI
+npm test             # lint, interface strings, unit tests, features, end-to-end (Chinese UI), English UI
 ```
 
 - Use an installed Chrome instead of the download: `PUPPETEER_SKIP_DOWNLOAD=1 npm install`, then `CHROME_PATH=/path/to/chrome npm test`.
-- Run one part: `npm run test:i18n`, `npm run test:e2e`, `npm run test:en`.
+- Run one part: `npm run lint`, `npm run test:i18n`, `npm run test:unit`, `npm run test:features`, `npm run test:e2e`, `npm run test:en`.
 - Screenshots of every step land in `tests/output/` (git-ignored); CI uploads them as an artifact.
 - The mock servers listen on ports 31434, 38000, 38001 and 38080, so a real Ollama or vLLM on the usual ports is not affected.
 
@@ -38,7 +38,7 @@ GitHub Actions runs the same tests on every pull request.
 | Prompts sent to the model | `lib/prompts.js` (and the translation prompt in `lib/trcore.js`) |
 | A new model API format | `lib/llm.js` (streams `{ type: 'text' \| 'think' }` events) |
 | Long-paper behaviour | `lib/longdoc.js` (splitting, retrieval, notes), `lib/context.js` (what each request sends) |
-| On-page UI (toolbar, highlights, translation, AI window host) | `content/content.js` |
+| On-page UI (toolbar, highlights, translation, AI window host) | `content/` (`core.js` shared state, `toolbar.js`, `highlights.js`, `translate.js`, `speak.js`, `dock.js`; `main.js` starts them) |
 | Chat UI (side panel and the AI window) | `sidepanel/` |
 | PDF reader | `viewer/` |
 
