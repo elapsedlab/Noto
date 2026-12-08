@@ -66,7 +66,8 @@ function select(preset, found) {
   $('apiKey').value = provider.apiKey || '';
   $('model').value = provider.model || '';
   const local = !!preset.fixOrigin;
-  $('keyRow').hidden = local;
+  // Always shown: local servers can sit behind a proxy that needs a key, and ollama.com needs one.
+  $('apiKey').placeholder = local ? L('o.keyPh') : '';
   $('modelHint').textContent = L(local ? 'w.modelHintLocal' : 'w.modelHintCloud');
   $('loadResult').textContent = '';
   $('testResult').textContent = '';
