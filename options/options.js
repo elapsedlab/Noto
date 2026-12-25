@@ -1,5 +1,6 @@
 import { getSettings, saveSettings, PRESETS, newId } from '../lib/storage.js';
 import { requestAccess, requestAutoPdf, hasAllSites, requestAllSites } from '../lib/perms.js';
+import { exportBackup, downloadBackup, parseBackup, describeBackup, applyRestore, MAX_BACKUP_BYTES } from '../lib/backup.js';
 import { loadUsage, resetUsage, summarize, formatCost, today, thisMonth } from '../lib/usage.js';
 
 const L = (k, v) => globalThis.NotoI18n.t(k, v);
@@ -277,6 +278,7 @@ async function init() {
   initPrivacy();
   initAccess();
   initUsage();
+  setupBackup();
 }
 
 // ---------- privacy: where page translation may run ----------
@@ -381,3 +383,49 @@ async function initUsage() {
 }
 
 init();
+
+// ---------- backup and restore ----------
+
+function setupBackup() {
+  const msg = (text) => { $('backupMsg').textContent = text; };
+  msg(sessionStorage.getItem('noto-backup-msg') || '');
+  sessionStorage.removeItem('noto-backup-msg');
+  let pending = null;   // parsed backup waiting for confirmation
+  const closeBox = () => { pending = null; $('restoreBox').hidden = true; $('backupFile').value = ''; };
+
+  $('backupExport').onclick = async () => {
+    closeBox();
+    const backup = await exportBackup();
+    downloadBackup(backup);
+    msg(L('o.backupExported', { docs: describeBackup(backup).docs }));
+  };
+  $('backupImport').onclick = () => { msg(''); $('backupFile').click(); };
+  $('backupFile').onchange = async () => {
+    const file = $('backupFile').files[0];
+    if (!file) return;
+    closeBox();
+    if (file.size > MAX_BACKUP_BYTES) return msg(L('o.backupTooBig'));
+    const r = parseBackup(await file.text());
+    if (!r.ok) return msg(L({ notBackup: 'o.backupBad', newer: 'o.backupNewer', empty: 'o.backupEmpty' }[r.reason]));
+    pending = r.backup;
+    const d = describeBackup(pending);
+    $('restorePreview').textContent = L('o.backupPreview', { docs: d.docs, hl: d.highlights, msg: d.messages })
+      + (d.createdAt && !isNaN(Date.parse(d.createdAt)) ? ' ' + L('o.backupDate', { date: new Date(d.createdAt).toLocaleString() }) : '');
+    $('restoreSettingsRow').hidden = !d.hasSettings;
+    $('restoreSettings').checked = d.hasSettings && !settings.onboarded;   // a fresh install usually wants them; an existing one asks first
+    const hosts = [...new Set((pending.settings?.providers || []).map((p) => { try { return new URL(p.baseUrl).host; } catch { return ''; } }).filter(Boolean))];
+    $('restoreProviders').textContent = hosts.length ? L('o.backupProviders', { list: hosts.join(', ') }) : '';
+    $('restoreProviders').hidden = !d.hasSettings || !hosts.length;
+    $('restoreBox').hidden = false;
+  };
+  $('restoreCancel').onclick = closeBox;
+  $('restoreApply').onclick = async () => {
+    if (!pending) return;
+    const withSettings = $('restoreSettings').checked && !$('restoreSettingsRow').hidden;
+    const stats = await applyRestore(pending, { restoreSettings: withSettings });
+    closeBox();
+    const done = L('o.backupDone', { docs: stats.docs, hl: stats.highlights, msg: stats.messages, skip: stats.skipped }) + (withSettings ? ' ' + L('o.backupDoneSettings') : '');
+    if (withSettings) { sessionStorage.setItem('noto-backup-msg', done); location.reload(); return; }   // every field shows the restored values
+    msg(done);
+  };
+}
