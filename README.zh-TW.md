@@ -48,6 +48,7 @@ Noto 是開源的 Chrome 擴充功能（Manifest V3），讓你在論文 PDF 與
 | 類型 | API 格式 | Base URL 範例 |
 |---|---|---|
 | Ollama | Ollama 原生 `/api/chat` | `http://localhost:11434` |
+| Ollama 雲端 | Ollama 原生 `/api/chat` | `https://ollama.com`（API Key 到 ollama.com/settings/keys 建立） |
 | vLLM | OpenAI 相容 | `http://localhost:8000/v1` |
 | LM Studio / llama.cpp / LiteLLM | OpenAI 相容 | `http://localhost:1234/v1` |
 | OpenAI | OpenAI 相容 | `https://api.openai.com/v1` |
