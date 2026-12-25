@@ -62,7 +62,7 @@ function providerCard(p) {
   const base = input('url', p.baseUrl, p.type === 'anthropic' ? 'https://api.anthropic.com' : p.type === 'ollama' ? 'http://localhost:11434' : 'https://…/v1');
   base.onchange = () => { update({ baseUrl: base.value.trim() }); requestAccess(base.value.trim()); };
 
-  const key = input('password', p.apiKey, p.type === 'ollama' ? L('o.keyPhOllama') : L('o.keyPh'));
+  const key = input('password', p.apiKey, p.type === 'ollama' ? (/^https?:\/\/(www\.)?ollama\.com(\/|$)/i.test(p.baseUrl) ? L('o.keyPhOllamaCloud') : L('o.keyPhOllama')) : L('o.keyPh'));
   key.onchange = () => update({ apiKey: key.value.trim() });
 
   const modelWrap = document.createElement('div');

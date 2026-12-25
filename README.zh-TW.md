@@ -25,7 +25,7 @@ Noto 是開源的 Chrome 擴充功能（Manifest V3），讓你在論文 PDF 與
 |---|---|
 | 解釋 / 翻譯 | 選取文字 → 浮動工具列。回答視窗可拖曳、縮放、追問 |
 | 選取文字提問 | 選取後按「提問」，在原地輸入問題，以全文為上下文回答；「完整對話 ↗」接到 AI 視窗繼續 |
-| 螢光筆 | 選取文字 → 點顏色。重新整理後仍在；點螢光可換色、移除 |
+| 螢光筆 | 選取文字 → 點顏色。重新整理後仍在；點螢光可換色、移除。「筆記」分頁可搜尋、依顏色篩選，並替每個螢光加上自己的註解（✎），註解會一起匯出到 Markdown。閱讀器會回到你上次讀到的頁面 |
 | AI 對話視窗 | 論文／文章頁右下角的浮動按鈕、`Alt+Shift+A`、閱讀器的「AI 對話」或工具列選單，都會在頁面上開啟可拖曳縮放的對話視窗（快速動作、提問、筆記），也可「移到側邊欄」 |
 | 工具列選單 | 點擴充功能圖示（`Alt+Shift+P`）：AI 對話視窗、全文摘要、自動畫重點、雙語翻譯、用閱讀器開啟 PDF、側邊欄、切換模型、設定 |
 | 快速動作 | 全文摘要、核心貢獻、方法解析、實驗與結果、限制與未來方向、術語表 |
@@ -49,6 +49,7 @@ Noto 是開源的 Chrome 擴充功能（Manifest V3），讓你在論文 PDF 與
 | 類型 | API 格式 | Base URL 範例 |
 |---|---|---|
 | Ollama | Ollama 原生 `/api/chat` | `http://localhost:11434` |
+| Ollama 雲端 | Ollama 原生 `/api/chat` | `https://ollama.com`（API Key 到 ollama.com/settings/keys 建立） |
 | vLLM | OpenAI 相容 | `http://localhost:8000/v1` |
 | LM Studio / llama.cpp / LiteLLM | OpenAI 相容 | `http://localhost:1234/v1` |
 | OpenAI | OpenAI 相容 | `https://api.openai.com/v1` |

@@ -12,7 +12,7 @@ const PROBES = [
   { key: 'lmstudio', url: 'http://localhost:1234/v1/models' },
   { key: 'vllm', url: 'http://localhost:8000/v1/models' }
 ];
-const CHOICES = ['ollama', 'lmstudio', 'vllm', 'openai', 'anthropic', 'custom-openai'];
+const CHOICES = ['ollama', 'ollama-cloud', 'lmstudio', 'vllm', 'openai', 'anthropic', 'custom-openai'];
 
 let settings;
 let choice = null;   // preset
