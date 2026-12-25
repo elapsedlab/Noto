@@ -125,6 +125,21 @@ await sleep(900);
 check('an excluded site is not translated even with a local model', (await art.$$eval('.noto-tr', (e) => e.length)) === 0 && /不翻譯/.test(await shadowText(art, '.notice')), await shadowText(art, '.notice'));
 await setSettings({ translateExcluded: [], translateProviderId: '' });
 
+// reader returns to the page you left
+const posUrl = 'http://127.0.0.1:38080/pos-long.pdf';
+{ const p = await browser.newPage(); await p.goto('http://127.0.0.1:38080/long.html'); await p.pdf({ path: out('pos-long.pdf'), format: 'A5' }); await p.close(); }
+const rp = await browser.newPage();
+await rp.goto(E + 'viewer/viewer.html?file=' + encodeURIComponent(posUrl));
+await until(rp, () => !!window.__notoDoc, 15000);
+await rp.evaluate(() => { document.querySelector('#page').value = 3; document.querySelector('#page').dispatchEvent(new Event('change')); });
+await sleep(1500);
+await rp.close();
+const rp2 = await browser.newPage();
+await rp2.goto(E + 'viewer/viewer.html?file=' + encodeURIComponent(posUrl));
+const back = await until(rp2, () => document.querySelector('#page').value === '3', 15000);
+check('the reader reopens the PDF on the page you left', back, await rp2.$eval('#page', (e) => e.value));
+await rp2.close();
+
 // reader asks for access to another site's PDF
 const rv = await browser.newPage();
 await rv.goto(E + 'viewer/viewer.html?file=' + encodeURIComponent('https://papers.example.invalid/x.pdf'));
@@ -304,6 +319,32 @@ await sp3.evaluate(() => [...document.querySelectorAll('.msg.assistant .tools bu
 await until(sp3, () => window.__spoken.length >= 4, 5000);
 const spoken = await sp3.evaluate(() => window.__spoken);
 check('an answer is read aloud sentence by sentence, in the answer\'s language, with the sentence highlighted', spoken.length >= 3 && spoken[0].lang === 'zh-TW' && spoken[0].text.startsWith('根據 [p.1]') && spoken.every((s) => s.text.length < 200) && spoken[0].hl === 1 && !spoken.some((s) => /Attention\(Q|softmax/.test(s.text)), JSON.stringify(spoken.slice(0, 2)));
+// notes tab: filter, comment on a highlight, and the comment reaches the Markdown export
+await sp3.evaluate(async () => {
+  const { hlKey } = await import('../sidepanel/notes.js');
+  const key = hlKey();
+  await chrome.storage.local.set({ [key]: [{ id: 'c1', quote: 'dominant sequence transduction models', color: 'yellow', created: 1 }] });
+});
+await sp3.evaluate(() => document.querySelector('#tabNotes').click());
+await sp3.waitForSelector('#notes .note', { timeout: 5000 }).catch(() => {});
+const noteCount = await sp3.$$eval('#notes .note', (e) => e.length);
+await sp3.type('#noteFilter', 'zzz-no-such-text');
+await until(sp3, () => !document.querySelector('#notes .note'), 3000);
+check('notes can be filtered by text', noteCount >= 1 && (await sp3.$$eval('#notes .note', (e) => e.length)) === 0 && (await sp3.$eval('#notes', (e) => e.textContent)).length > 0);
+await sp3.$eval('#noteFilter', (e) => { e.value = ''; e.dispatchEvent(new Event('input')); });
+await until(sp3, () => document.querySelectorAll('#notes .note').length > 0, 3000);
+await sp3.evaluate(() => document.querySelector('#notes .note button.edit').click());
+await sp3.type('#notes textarea.cmEdit', 'my own thought');
+await sp3.keyboard.down('Control'); await sp3.keyboard.press('Enter'); await sp3.keyboard.up('Control');
+await until(sp3, () => !!document.querySelector('#notes .note .cm'), 5000);
+check('a comment can be added to a highlight', (await sp3.$eval('#notes .note .cm', (e) => e.textContent)) === 'my own thought');
+const mdOut = await sp3.evaluate(async () => {
+  const { docToMarkdown } = await import('../lib/exportmd.js');
+  const { hlKey } = await import('../sidepanel/notes.js');
+  const k = hlKey();
+  return docToMarkdown({ title: 'T', url: '' }, { highlights: (await chrome.storage.local.get(k))[k] });
+});
+check('the comment is included in the Markdown export', /my own thought/.test(mdOut), mdOut.slice(0, 200));
 await sp3.close();
 
 // 2) a selection on a page, driven from the content script (stub installed in its own world)

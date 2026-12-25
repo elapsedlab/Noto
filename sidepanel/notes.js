@@ -17,15 +17,18 @@ export async function getNotes() {
 let notesToken = 0;
 export async function renderNotes() {
   const token = ++notesToken;
-  const list = await getNotes();
+  const all = await getNotes();
+  const q = ($('noteFilter')?.value || '').trim().toLowerCase();
+  const color = $('noteColor')?.value || '';
+  const list = all.filter((h) => (!color || h.color === color) && (!q || (h.quote + ' ' + (h.comment || '')).toLowerCase().includes(q)));
   if (token !== notesToken) return;
-  $('noteCount').textContent = list.length ? `(${list.length})` : '';
+  $('noteCount').textContent = all.length ? `(${all.length})` : '';
   const box = $('notes');
   box.textContent = '';
   if (!list.length) {
     const e = document.createElement('div');
     e.className = 'empty';
-    e.textContent = L('notes.empty');
+    e.textContent = L(all.length ? 'notes.noMatch' : 'notes.empty');
     box.append(e);
     return;
   }
@@ -46,6 +49,18 @@ export async function renderNotes() {
     mt.className = 'mt';
     mt.textContent = [h.page ? L('notes.page', { p: h.page }) : '', typeLabel(h), h.auto ? L('notes.ai') : ''].filter(Boolean).join(' · ');
     body.append(qt, mt);
+    if (h.comment) {
+      const cm = document.createElement('div');
+      cm.className = 'cm';
+      cm.textContent = h.comment;
+      body.append(cm);
+    }
+    const edit = document.createElement('button');
+    edit.className = 'edit';
+    edit.textContent = '✎';
+    edit.title = L(h.comment ? 'notes.editComment' : 'notes.addComment');
+    edit.setAttribute('aria-label', edit.title);
+    edit.onclick = (e) => { e.stopPropagation(); editComment(row, body, h); };
     const del = document.createElement('button');
     del.textContent = '×';
     del.title = L('common.remove');
@@ -56,9 +71,46 @@ export async function renderNotes() {
     const go = () => toPage({ type: 'noto-scrollTo', id: h.id });
     row.onclick = go;
     row.onkeydown = (e) => { if (e.key === 'Enter') go(); };
-    row.append(sw, body, del);
+    row.append(sw, body, edit, del);
     box.append(row);
   }
+}
+
+/** Your own comment on a highlight, edited in place; stored with the highlight and included in the Markdown export. */
+function editComment(row, body, h) {
+  if (body.querySelector('textarea')) return;
+  body.querySelector('.cm')?.remove();
+  const ta = document.createElement('textarea');
+  ta.className = 'cmEdit';
+  ta.rows = 3;
+  ta.value = h.comment || '';
+  ta.placeholder = L('notes.commentPh');
+  ta.setAttribute('aria-label', L('notes.commentPh'));
+  ta.onclick = (e) => e.stopPropagation();
+  let done = false;
+  const finish = async (save) => {
+    if (done) return;
+    done = true;
+    if (save) {
+      const text = ta.value.trim();
+      const list = await getNotes();
+      const cur = list.find((x) => x.id === h.id);
+      if (cur) {
+        if (text) cur.comment = text; else delete cur.comment;
+        await chrome.storage.local.set({ [hlKey()]: list });
+        return; // the storage listener redraws the list
+      }
+    }
+    renderNotes();
+  };
+  ta.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') finish(false);
+    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) finish(true);
+  };
+  ta.onblur = () => finish(true);
+  body.append(ta);
+  ta.focus();
 }
 
 /** Everything Noto holds for this document as one Markdown file: highlights, chat and reading notes. */
