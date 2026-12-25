@@ -48,6 +48,7 @@ The interface is available in English and Traditional Chinese. It follows your b
 | Type | API format | Base URL example |
 |---|---|---|
 | Ollama | Ollama native `/api/chat` | `http://localhost:11434` |
+| Ollama Cloud | Ollama native `/api/chat` | `https://ollama.com` (API key from ollama.com/settings/keys) |
 | vLLM | OpenAI-compatible | `http://localhost:8000/v1` |
 | LM Studio / llama.cpp / LiteLLM | OpenAI-compatible | `http://localhost:1234/v1` |
 | OpenAI | OpenAI-compatible | `https://api.openai.com/v1` |
