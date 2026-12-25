@@ -240,7 +240,8 @@ wel.on('pageerror', (e) => console.log('[welcome pageerror]', e.message));
 await wel.goto(E + 'welcome/welcome.html');
 await wel.waitForSelector('.choice');
 await sleep(2200); // local server probes
-check('welcome offers the model sources', (await wel.$$eval('.choice', (e) => e.length)) === 6);
+check('welcome offers the model sources', (await wel.$$eval('.choice', (e) => e.length)) === 7);
+check('welcome offers Ollama Cloud', (await wel.$eval('.choice[data-key="ollama-cloud"]', (e) => e.textContent)).includes('ollama.com'));
 await wel.evaluate(() => document.querySelector('.choice[data-key="ollama"]').click());
 await wel.$eval('#baseUrl', (e) => { e.value = 'http://127.0.0.1:31434'; });
 await wel.click('#load');
