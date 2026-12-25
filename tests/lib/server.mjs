@@ -25,6 +25,7 @@ const reply = (body) => {
     }
     return out.join('\n\n');
   }
+  if (all.includes('建議追問')) return '這個方法的限制是什麼？\n實驗是怎麼設計的？\n和先前的方法差在哪裡？';
   if (user.includes('search keywords')) return 'zebrafish regeneration experiment results fin';
   if (user.includes('分段閱讀一份長文件')) {
     const sec = user.split('<section>')[1].split('</section>')[0].trim();
