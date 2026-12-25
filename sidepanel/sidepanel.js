@@ -146,6 +146,8 @@ async function init() {
   $('tabNotes').onclick = () => { selectTab('notes'); renderNotes(); };
   $('tabRefs').onclick = () => { selectTab('refs'); renderRefs(); };
   $('refFilter').oninput = () => renderRefs();
+  $('noteFilter').oninput = () => renderNotes();
+  $('noteColor').onchange = () => renderNotes();
   // hooks for modules that act on the chat
   Object.assign(S, { ask, selectTab, setQuote });
   $('exportNotes').onclick = exportNotes;

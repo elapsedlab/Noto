@@ -18,7 +18,7 @@ Nothing is sent until you trigger a feature, except bilingual translation, which
 Everything is kept in `chrome.storage.local` in your browser profile and is not synced:
 
 - your settings, including API keys and custom HTTP headers;
-- highlights, chat history and long-paper notes per document;
+- highlights (with your own comments), chat history, long-paper notes and the last page you read in the reader, per document;
 - cached translations;
 - token counts per request (date, model, input and output tokens, estimated cost from the prices you entered) for the usage view, with no text of your prompts or answers;
 - the library index (document title, URL and counts) that powers cross-paper search.

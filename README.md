@@ -25,7 +25,7 @@ The interface is available in English and Traditional Chinese. It follows your b
 |---|---|
 | Explain / translate | Select text → floating toolbar. The answer window can be dragged, resized and asked follow-ups |
 | Ask about a passage | Select text → **Ask**, type a question in place; the whole paper is used as context. **Full chat ↗** continues in the AI window |
-| Highlights | Select text → pick a color. Highlights survive reloads; click one to recolor or remove it |
+| Highlights | Select text → pick a color. Highlights survive reloads; click one to recolor or remove it. In the Notes tab you can search, filter by color and add your own comment (✎), which is included in the Markdown export. The reader also reopens a PDF on the page you left |
 | AI window | The floating button (bottom right on papers and articles), `Alt+Shift+A`, **AI chat** in the reader, or the toolbar menu open a draggable, resizable chat window on the page (quick actions, questions, notes). **Move to side panel** if you prefer |
 | Toolbar menu | Click the extension icon (`Alt+Shift+P`): AI window, summary, auto-highlight, bilingual translation, open a PDF in the reader, side panel, switch model, settings |
 | Quick actions | Summary, contributions, method, results, limitations, glossary |
