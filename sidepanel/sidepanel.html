@@ -44,6 +44,16 @@
       <button class="btn sm" id="openLibrary" data-i18n="sp.library"></button>
       <button class="btn sm ghost" id="clearNotes" data-i18n="sp.clearAll"></button>
     </div>
+    <div class="notesBar">
+      <input id="noteFilter" type="search" data-i18n-placeholder="notes.filterPh" data-i18n-aria="notes.filterPh">
+      <select id="noteColor" data-i18n-aria="notes.colorAria">
+        <option value="" data-i18n="notes.allColors"></option>
+        <option value="yellow" data-i18n="notes.c.yellow"></option>
+        <option value="blue" data-i18n="notes.c.blue"></option>
+        <option value="green" data-i18n="notes.c.green"></option>
+        <option value="pink" data-i18n="notes.c.pink"></option>
+      </select>
+    </div>
     <div id="notes"></div>
   </main>
 
