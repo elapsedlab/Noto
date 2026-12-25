@@ -158,6 +158,23 @@
       <div class="actions" style="margin-top:0"><span id="accessState"></span><button class="btn sm" id="accessAll"></button></div>
     </div>
 
+    <h2 data-i18n="o.backup"></h2>
+    <p class="hint" data-i18n="o.backupHint"></p>
+    <div class="card">
+      <div class="actions" style="margin-top:0">
+        <button class="btn sm" id="backupExport" data-i18n="o.backupExport"></button>
+        <button class="btn sm" id="backupImport" data-i18n="o.backupImport"></button>
+        <input type="file" id="backupFile" accept="application/json,.json" hidden>
+      </div>
+      <div id="restoreBox" hidden>
+        <p id="restorePreview" class="hint"></p>
+        <label class="check" id="restoreSettingsRow"><input id="restoreSettings" type="checkbox"> <span data-i18n="o.backupSettings"></span></label>
+        <p id="restoreProviders" class="hint"></p>
+        <div class="actions"><button class="btn sm" id="restoreApply" data-i18n="o.backupApply"></button><button class="btn ghost sm" id="restoreCancel" data-i18n="o.backupCancel"></button></div>
+      </div>
+      <p id="backupMsg" class="hint" role="status"></p>
+    </div>
+
     <h2 data-i18n="o.usage"></h2>
     <p class="hint" data-i18n="o.usageHint"></p>
     <div class="card">

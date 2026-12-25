@@ -27,6 +27,8 @@ Document URLs are stored without the `#fragment`, credentials and token-like que
 
 Web pages cannot reach your API keys: content scripts have no access to `chrome.storage` and only get the few keys they need (highlights, translation cache, document notes) through the background page.
 
+Backup: Settings → Backup and restore saves highlights, notes, chats, long-paper notes, reading positions and settings to a file you choose; Noto never uploads it. The file does not contain API keys, custom HTTP headers or translation consent, and credentials or token-like parameters are removed from model base URLs. It is plain text, so keep it as private as the papers you annotate. Restoring only adds to what is already stored.
+
 Remove the extension, or clear its data from `chrome://extensions`, to delete all of it.
 
 ## Permissions

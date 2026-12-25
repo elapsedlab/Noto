@@ -406,6 +406,40 @@ await art.evaluate(() => document.querySelector('#noto-root').shadowRoot.querySe
 await sleep(300);
 check('the player closes with ✕', !(await shadowText(art, '.speak')));
 
+// =====================================================================================================
+// Backup and restore
+// =====================================================================================================
+await opt.goto(E + 'options/options.html');
+await opt.waitForSelector('#backupExport');
+await opt.evaluate(async () => {
+  const all = await chrome.storage.local.get(null);
+  await chrome.storage.local.remove(Object.keys(all).filter((k) => /^(meta|hl|chat|digest|pos):/.test(k)));
+  await chrome.storage.local.set({
+    'hl:https://b.test/p.pdf': [{ id: 'b1', quote: 'kept quote', color: 'yellow', note: 'my note' }, { id: 'b2', quote: 'second', color: 'pink' }],
+    'chat:https://b.test/p.pdf': [{ role: 'user', content: 'q1' }, { role: 'assistant', content: 'a1' }],
+    'meta:https://b.test/p.pdf': { key: 'https://b.test/p.pdf', title: 'Backup paper', updated: 9 }
+  });
+});
+const fileText = await opt.evaluate(async () => JSON.stringify(await (await import('../lib/backup.js')).exportBackup()));
+const bfile = out('noto-backup-test.json');
+(await import('node:fs')).writeFileSync(bfile, fileText);
+check('backup file has the data but no API key or custom header', /kept quote/.test(fileText) && !/sk-SECRET-KEY|HEADER-SECRET|sk-CLOUD/.test(fileText));
+// simulate a new computer: documents gone, one highlight edited locally
+await opt.evaluate(async () => {
+  await chrome.storage.local.remove(['chat:https://b.test/p.pdf', 'meta:https://b.test/p.pdf']);
+  await chrome.storage.local.set({ 'hl:https://b.test/p.pdf': [{ id: 'b1', quote: 'kept quote', color: 'yellow', note: 'edited here' }, { id: 'b3', quote: 'only here', color: 'green' }] });
+});
+await (await opt.$('#backupFile')).uploadFile(bfile);
+check('choosing a backup file shows what it holds and waits for confirmation', await until(opt, () => !document.querySelector('#restoreBox').hidden && /1.*2.*2/.test(document.querySelector('#restorePreview').textContent)) && await opt.evaluate(async () => !(await chrome.storage.local.get('chat:https://b.test/p.pdf'))['chat:https://b.test/p.pdf']));
+await opt.evaluate(() => document.querySelector('#restoreApply').click());
+check('restore reports what it added', await until(opt, () => /2/.test(document.querySelector('#backupMsg').textContent) && document.querySelector('#restoreBox').hidden));
+const restored = await opt.evaluate(async () => { const a = await chrome.storage.local.get(null); return { hl: a['hl:https://b.test/p.pdf'], chat: a['chat:https://b.test/p.pdf'], meta: a['meta:https://b.test/p.pdf'], key: a.settings.providers[0].apiKey }; });
+check('restore adds missing highlights, chats and titles', restored.hl.length === 3 && restored.chat.length === 2 && restored.meta?.title === 'Backup paper', JSON.stringify(restored));
+check('restore does not overwrite what is already here', restored.hl.find((h) => h.id === 'b1').note === 'edited here' && restored.hl.some((h) => h.id === 'b3') && restored.key === 'sk-SECRET-KEY');
+(await import('node:fs')).writeFileSync(out('not-a-backup.json'), '{"hello":1}');
+await (await opt.$('#backupFile')).uploadFile(out('not-a-backup.json'));
+check('a file that is not a backup is refused with a message', await until(opt, () => /Noto/.test(document.querySelector('#backupMsg').textContent) && document.querySelector('#restoreBox').hidden));
+
 await browser.close();
 const failed = results.filter((x) => !x).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);

@@ -42,6 +42,7 @@ The interface is available in English and Traditional Chinese. It follows your b
 | Library | Toolbar menu → **Library**: search across every paper you have read (titles, notes, highlights, chats), and export a paper's notes as Markdown |
 | Read aloud | Select text → **Read**, or read the page with its translation side by side, sentence by sentence (pause, skip, speed). Uses your browser's built-in voices; nothing is sent anywhere |
 | Usage and cost | Settings → **Usage and cost** counts tokens per request; enter your own price per million input and output tokens to see the cost |
+| Backup and restore | Settings → **Backup and restore** exports highlights, notes, chats, long-paper notes and settings to one JSON file and restores it on another computer. API keys and custom headers are left out; restoring only adds and never overwrites |
 | First-run guide | A short setup page opens after install: pick a model, test the connection, done |
 
 ## Model endpoints
@@ -89,6 +90,7 @@ lib/context.js         Decides whether a request sends the whole paper, excerpts
 lib/trcore.js          Bilingual translation: batching, streaming parser, cache
 lib/prompts.js         All prompts (tune tone and summary formats here)
 lib/usage.js           Token usage and cost
+lib/backup.js          Backup file: export, validation, merge-only restore
 lib/refs.js            Reference-list parsing
 lib/speech.js          Sentence splitting and read-aloud
 lib/perms.js           Optional host permissions
