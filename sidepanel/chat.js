@@ -1,6 +1,6 @@
 import { saveSettings } from '../lib/storage.js';
-import { paperSystem } from '../lib/prompts.js';
-import { streamLLM, watchUsage } from '../lib/client.js';
+import { paperSystem, followUpPrompt, parseFollowUps } from '../lib/prompts.js';
+import { streamLLM, completeLLM, watchUsage } from '../lib/client.js';
 import { formatCost } from '../lib/usage.js';
 import { renderMarkdown } from '../lib/markdown.js';
 import { answerView } from '../lib/answer.js';
@@ -138,6 +138,7 @@ export function requireDoc() {
 export function ask(content, extra = {}, opts = {}) {
   if (S.cancel || !requireDoc()) return;
   thread.querySelector('.empty')?.remove();
+  thread.querySelectorAll('.followups').forEach((e) => e.remove());
   if (!opts.retry) {
     const userMsg = { role: 'user', content, ...extra };
     S.history.push(userMsg);
@@ -176,6 +177,7 @@ export function ask(content, extra = {}, opts = {}) {
       const row = decorate(view.body);
       if (row) el.append(row);
       el.append(tools(() => view.text, view.body));
+      if (ok && S.settings.followUps) suggestFollowUps(el, content, view.text);
     } else {
       const thought = view.thought.length;
       if (!thought) el.remove();
@@ -213,6 +215,27 @@ export function ask(content, extra = {}, opts = {}) {
       onError(e) { finish(false); showError(e.message, [[L('common.retry'), retry], [L('common.openSettings'), () => chrome.runtime.openOptionsPage()]]); }
     });
   })();
+}
+
+/** Three clickable follow-up questions under the newest answer. Optional (settings.followUps); failures stay silent. */
+async function suggestFollowUps(el, question, answer) {
+  try {
+    const { text } = await completeLLM(followUpPrompt(S.settings, question, answer));
+    const qs = parseFollowUps(text);
+    if (!qs.length || !el.isConnected || thread.lastElementChild !== el) return;
+    const box = document.createElement('div');
+    box.className = 'followups';
+    box.setAttribute('aria-label', L('sp.followUps'));
+    for (const q of qs) {
+      const b = document.createElement('button');
+      b.className = 'btn sm';
+      b.textContent = q;
+      b.onclick = () => { if (!S.cancel) ask(q); };
+      box.append(b);
+    }
+    el.append(box);
+    scrollEnd(false);
+  } catch { /* the suggestions are a convenience */ }
 }
 
 export /** "Input 12,345 · Output 678 tokens · about $0.0123" for everything this answer cost, notes included. */

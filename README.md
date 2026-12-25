@@ -29,6 +29,7 @@ The interface is available in English and Traditional Chinese. It follows your b
 | AI window | The floating button (bottom right on papers and articles), `Alt+Shift+A`, **AI chat** in the reader, or the toolbar menu open a draggable, resizable chat window on the page (quick actions, questions, notes). **Move to side panel** if you prefer |
 | Toolbar menu | Click the extension icon (`Alt+Shift+P`): AI window, summary, auto-highlight, bilingual translation, open a PDF in the reader, side panel, switch model, settings |
 | Quick actions | Summary, contributions, method, results, limitations, glossary |
+| Suggested follow-ups | Optional (Settings, off by default): after each answer Noto offers three clickable follow-up questions. It costs one extra small model call per answer and sends only the question and answer, not the paper |
 | Jump to source | Quotes in answers are clickable and scroll to the exact sentence, which flashes; [p.44], (p.44) and "page 44" jump to the page; every answer ends with **Jump to source** links. Quotes not found in the text are marked ⚠ |
 | Auto-highlight | Marks contributions / methods / results / limitations in the text, color-coded |
 | Figure explanations | **Explain figure** in the reader: drag a box around a figure, table or formula. On web pages, right-click an image → **Explain this image** (needs a vision model) |

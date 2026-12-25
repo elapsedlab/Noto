@@ -260,6 +260,7 @@ async function init() {
   tp.onchange = () => save({ translateProviderId: tp.value });
   bind('customPrompt', 'customPrompt');
   bind('fabMode', 'fabMode');
+  bind('followUps', 'followUps');
   bind('currency', 'currency', (v) => v.trim().slice(0, 6) || '$');
 
   // Automatic PDF opening watches every navigation, so it asks for the optional webRequest + site access.
