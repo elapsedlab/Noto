@@ -319,6 +319,28 @@ await sp3.evaluate(() => [...document.querySelectorAll('.msg.assistant .tools bu
 await until(sp3, () => window.__spoken.length >= 4, 5000);
 const spoken = await sp3.evaluate(() => window.__spoken);
 check('an answer is read aloud sentence by sentence, in the answer\'s language, with the sentence highlighted', spoken.length >= 3 && spoken[0].lang === 'zh-TW' && spoken[0].text.startsWith('根據 [p.1]') && spoken.every((s) => s.text.length < 200) && spoken[0].hl === 1 && !spoken.some((s) => /Attention\(Q|softmax/.test(s.text)), JSON.stringify(spoken.slice(0, 2)));
+// follow-up suggestions: off by default, three clickable questions when switched on
+const askQuick = async (pg) => {
+  await pg.evaluate(() => [...document.querySelectorAll('#quick button')].find((b) => b.textContent === '全文摘要').click());
+  await until(pg, () => !!document.querySelector('.msg.assistant .tools'), 10000);
+};
+await sp3.reload();
+await sp3.waitForFunction(() => /tokens/.test(document.querySelector('#docMeta').textContent), { timeout: 10000 }).catch(() => {});
+await askQuick(sp3);
+await sleep(800);
+check('follow-up suggestions are off by default', (await sp3.$$eval('.followups', (e) => e.length)) === 0);
+await setSettings({ followUps: true });
+await sp3.reload();
+await sp3.waitForFunction(() => /tokens/.test(document.querySelector('#docMeta').textContent), { timeout: 10000 }).catch(() => {});
+await sp3.evaluate(() => { document.querySelector('#thread').innerHTML = ''; });
+await askQuick(sp3);
+await until(sp3, () => document.querySelectorAll('.followups button').length === 3, 8000);
+const fu = await sp3.$$eval('.followups button', (e) => e.map((b) => b.textContent));
+check('three follow-up questions appear when switched on', fu.length === 3 && fu[0].includes('限制'), JSON.stringify(fu));
+await sp3.evaluate(() => document.querySelector('.followups button').click());
+await until(sp3, () => document.querySelectorAll('.msg.user').length >= 2 && !document.querySelector('.followups'), 5000);
+check('clicking a suggestion asks it', (await sp3.$$eval('.msg.user', (e) => e.map((x) => x.textContent))).some((t) => t.includes('限制')));
+await setSettings({ followUps: false });
 // notes tab: filter, comment on a highlight, and the comment reaches the Markdown export
 await sp3.evaluate(async () => {
   const { hlKey } = await import('../sidepanel/notes.js');
