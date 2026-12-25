@@ -177,7 +177,7 @@ function renderDetail(d) {
   del.onclick = async () => {
     if (!confirm(L('lib.deleteConfirm', { title: d.title }))) return;
     const all = await chrome.storage.local.get(null);
-    const drop = ['meta:' + d.key, 'hl:' + d.key, 'chat:' + d.key, ...Object.entries(all).filter(([k, v]) => k.startsWith('digest:') && v?.docKey === d.key).map(([k]) => k)];
+    const drop = ['meta:' + d.key, 'hl:' + d.key, 'chat:' + d.key, 'pos:' + d.key, ...Object.entries(all).filter(([k, v]) => k.startsWith('digest:') && v?.docKey === d.key).map(([k]) => k)];
     await chrome.storage.local.remove(drop);
     selected = null;
     load();

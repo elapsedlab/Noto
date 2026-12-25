@@ -171,7 +171,26 @@ function gotoPage(n) {
 
 // ---------- toolbar ----------
 
-eventBus.on('pagesinit', () => { viewer.currentScaleValue = 'auto'; });
+eventBus.on('pagesinit', () => {
+  viewer.currentScaleValue = 'auto';
+  resumePosition();
+});
+
+// Remember the page you were on, per document, and return to it next time. Stored locally like the highlights.
+const posKey = () => (window.__notoDoc?.key ? 'pos:' + window.__notoDoc.key : null);
+let posReady = false; // don't overwrite the saved page with page 1 while the document is still opening
+async function resumePosition() {
+  if (!posKey()) await new Promise((r) => document.addEventListener('noto-docready', r, { once: true }));
+  const k = posKey();
+  const p = k ? (await chrome.storage.local.get(k))[k]?.page : 0;
+  if (p > 1 && p <= pdf.numPages) viewer.currentPageNumber = p;
+  posReady = true;
+}
+let posTimer;
+eventBus.on('pagechanging', (e) => {
+  clearTimeout(posTimer);
+  posTimer = setTimeout(() => { const k = posKey(); if (k && posReady) chrome.storage.local.set({ [k]: { page: e.pageNumber, t: Date.now() } }); }, 800);
+});
 eventBus.on('pagechanging', (e) => { $('page').value = e.pageNumber; });
 eventBus.on('scalechanging', (e) => { $('fit').textContent = Math.round(e.scale * 100) + '%'; });
 eventBus.on('textlayerrendered', (e) => document.dispatchEvent(new CustomEvent('noto-textlayer', { detail: { pageNumber: e.pageNumber } })));
