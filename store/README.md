@@ -28,7 +28,7 @@ Noto helps you read research papers and web articles with AI, right on the page 
 • Explain, translate or ask about any passage: select text and pick an action from the floating toolbar.
 • AI window: summary, contributions, method, results, limitations and a glossary in one click, plus free questions about the whole paper.
 • Jump to source: quotes in answers are clickable and scroll to the exact sentence in the paper.
-• Bilingual translation: a translation appears under each paragraph without leaving the page, in web pages and in the PDF reader.
+• Bilingual translation without leaving the page: on web pages a translation appears under each paragraph; in the PDF reader a translation pane beside the page follows your scrolling.
 • Highlights and notes: color highlights survive reloads; export them as Markdown.
 • Auto-highlight: let AI mark contributions, methods, results and limitations in the text.
 • Figures: drag a box around a figure, table or formula in the PDF reader to have it explained (needs a vision model).
@@ -51,7 +51,7 @@ Noto 用 AI 陪你讀論文與網頁文章，直接在你正在讀的網頁或 P
 • 解釋、翻譯、提問：選取任何段落，從浮動工具列選擇動作。
 • AI 視窗：一鍵產生全文摘要、核心貢獻、方法解析、實驗結果、限制與術語表，也能針對整篇論文自由提問。
 • 跳回原文：回答中的引文可以點擊，直接捲到論文裡的那一句。
-• 雙語翻譯：不用離開頁面，每段下方直接顯示譯文，網頁與 PDF 閱讀器都支援。
+• 雙語翻譯：不用離開頁面，網頁在每段下方顯示譯文；PDF 閱讀器在右側開對照翻譯窗格，跟著頁面捲動。
 • 螢光筆與筆記：重新整理後仍保留，可匯出 Markdown。
 • 自動畫重點：讓 AI 在原文上標出貢獻、方法、結果與限制。
 • 圖表解說：在 PDF 閱讀器框選圖、表或公式，讓 AI 解說（需要視覺模型）。
