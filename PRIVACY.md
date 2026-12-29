@@ -31,6 +31,10 @@ Backup: Settings → Backup and restore saves highlights, notes, chats, long-pap
 
 Remove the extension, or clear its data from `chrome://extensions`, to delete all of it.
 
+## Chrome Web Store page
+
+Everything above is about the extension itself. Noto's Chrome Web Store listing page uses Google Analytics to count visits to that page, and Google also gives the developer aggregate statistics such as install and user counts. Google collects and processes this data under its [Privacy Policy](https://policies.google.com/privacy); it does not include anything you read or type in Noto.
+
 ## Permissions
 
 | Permission | Why |

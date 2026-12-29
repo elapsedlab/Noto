@@ -31,6 +31,10 @@ Noto 沒有自己的伺服器，也不收集任何使用統計或遙測資料。
 
 移除擴充功能，或在 `chrome://extensions` 清除它的資料，就會全部刪除。
 
+## Chrome 線上應用程式商店頁面
+
+以上說明的是擴充功能本身。Noto 在 Chrome 線上應用程式商店的介紹頁面使用 Google Analytics，統計該頁面的瀏覽人次；Google 也會提供開發者安裝數、使用者數等匯總統計。這些資料由 Google 依其[隱私權政策](https://policies.google.com/privacy)收集與處理，不包含你在 Noto 中閱讀或輸入的任何內容。
+
 ## 權限用途
 
 | 權限 | 用途 |
