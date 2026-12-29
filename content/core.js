@@ -93,6 +93,7 @@
     .noto-tr.loading { opacity: .45; }
     .noto-tr.loading::before { content: attr(data-loading); font-size: .85em; }
     .noto-tr.failed { opacity: .5; font-size: .85em; }
+    .noto-trflash { outline: 2px solid rgba(139, 92, 246, .85); outline-offset: 3px; border-radius: 3px; }
     h1 > .noto-tr, h2 > .noto-tr, h3 > .noto-tr, h4 > .noto-tr { font-size: .8em; }
     .textLayer mark.noto-hl { color: transparent; border-radius: 0; }
     mark.noto-hl.noto-flash { outline: 3px solid #8b5cf6; outline-offset: 1px; }

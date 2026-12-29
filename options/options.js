@@ -255,6 +255,7 @@ async function init() {
   bind('maxTokens', 'maxTokens', num(256, 64000, 4096));
   bind('translateLang', 'translateLang', (v) => v.trim());
   bind('translateModel', 'translateModel', (v) => v.trim());
+  bind('translateLayout', 'translateLayout');
   const tp = $('translateProviderId');
   tp.append(new Option(L('o.trSame'), ''));
   for (const p of settings.providers) tp.append(new Option(p.name, p.id, false, p.id === settings.translateProviderId));

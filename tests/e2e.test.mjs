@@ -449,6 +449,52 @@ await sleep(1200);
 check('second time is served from cache', requests.slice(mark).filter((r) => r.body).length === 0 && await page.evaluate(() => document.querySelectorAll('.noto-tr:not(.loading)').length >= 6));
 await opt.evaluate((id) => chrome.tabs.sendMessage(id, { type: 'noto-translate', on: false }), artTabId);
 
+// Web page, translations in a pane beside the page
+await setSettings({ translateLayout: 'side' });
+await page.evaluate(() => scrollTo(0, 0));
+await opt.evaluate((id) => chrome.tabs.sendMessage(id, { type: 'noto-translate' }), artTabId);
+await page.waitForFunction(() => {
+  const p = document.querySelector('#noto-root').shadowRoot.querySelector('.trpane');
+  return p && p.querySelectorAll('.it').length && !p.querySelector('.it.loading');
+}, { timeout: 15000 }).catch(() => {});
+const ts = await page.evaluate(() => {
+  const p = document.querySelector('#noto-root').shadowRoot.querySelector('.trpane');
+  const rows = [...(p?.querySelectorAll('.it') || [])];
+  return {
+    rows: rows.length, inPage: document.querySelectorAll('.noto-tr').length,
+    first: rows[0]?.querySelector('.tx').textContent, margin: document.documentElement.style.marginRight,
+    ordered: rows.every((r, i) => !i || rows[i - 1].querySelector('.src').textContent !== r.querySelector('.src').textContent)
+  };
+});
+check('side layout: translations in a pane, page left untouched', ts.rows >= 6 && ts.inPage === 0 && ts.first?.startsWith('譯文') && ts.margin !== '' && ts.ordered, JSON.stringify(ts));
+await page.evaluate(() => { const p = document.querySelector('#noto-root').shadowRoot.querySelector('.trpane'); p.querySelector('header input').click(); p.querySelectorAll('.it')[2].click(); });
+await sleep(400);
+check('clicking a row in the pane marks the paragraph', await page.evaluate(() => !!document.querySelector('.noto-trflash')));
+await page.screenshot({ path: out('shot-tr-web-side.png') });
+await opt.evaluate((id) => chrome.tabs.sendMessage(id, { type: 'noto-translate', on: false }), artTabId);
+await sleep(200);
+check('closing the pane gives the page its width back', await page.evaluate(() => document.documentElement.style.marginRight === '' && !document.querySelector('#noto-root').shadowRoot.querySelector('.trpane')));
+
+// PDF reader, bilingual text (each translation under its original paragraph)
+await setSettings({ translateLayout: 'inline' });
+await pdfPage.bringToFront();
+await pdfPage.click('#translate');
+await pdfPage.waitForFunction(() => document.querySelectorAll('#trBody p').length && !document.querySelector('#trBody p.loading'), { timeout: 15000 }).catch(() => {});
+const ti = await pdfPage.evaluate(() => ({
+  inline: document.body.classList.contains('trInline'),
+  width: Math.round(document.querySelector('#trPane').getBoundingClientRect().width) === innerWidth,
+  srcShown: getComputedStyle(document.querySelector('#trBody p .src')).display !== 'none',
+  first: document.querySelector('#trBody p .tx')?.textContent,
+  swap: document.querySelector('#trSwap').textContent
+}));
+check('inline layout in the reader: bilingual text over the whole width', ti.inline && ti.width && ti.srcShown && ti.first?.startsWith('譯文') && ti.swap === '看 PDF', JSON.stringify(ti));
+await pdfPage.screenshot({ path: out('shot-tr-pdf-inline.png') });
+await pdfPage.evaluate(() => document.querySelectorAll('#trBody section[data-page="1"] p')[1].click());
+await sleep(900);
+check('clicking a paragraph there goes back to the PDF and marks it', await pdfPage.evaluate(() => !document.body.classList.contains('trInline') && (document.querySelector('mark.noto-jump')?.textContent || '').length > 10));
+await pdfPage.click('#trClose');
+await setSettings({ translateLayout: 'auto' });
+
 // PDF reader pane
 await pdfPage.bringToFront();
 await pdfPage.evaluate(() => document.querySelectorAll('.dock').length && null);

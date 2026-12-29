@@ -300,7 +300,7 @@ async function explainRegion(r) {
 
 // ---------- translation pane ----------
 
-const trState = { on: false, translator: null, built: new Set(), io: null, follow: true, followTimer: 0 };
+const trState = { on: false, inline: false, translator: null, built: new Set(), io: null, follow: true, followTimer: 0 };
 window.__notoViewer = {
   get translating() { return trState.on; },
   setTranslate: (on) => setTranslate(on)
@@ -366,6 +366,7 @@ async function setTranslate(on) {
     return false;
   }
   const s = await getSettings();
+  setLayout(s.translateLayout === 'inline', false); // the page sections do not exist yet
   const lang = s.translateLang || s.language;
   const prov = s.providers.find((p) => p.id === (s.translateProviderId || s.activeProviderId)) || s.providers[0];
   $('trLang').textContent = '→ ' + lang;
@@ -431,12 +432,27 @@ async function buildPage(n) {
     tx.className = 'tx';
     p.append(src, tx);
     p.title = L('v.paraTip');
-    p.onclick = () => window.__notoApi.jumpTo({ quote: text.slice(0, 160), page: n });
+    p.onclick = () => {
+      if (trState.inline) setLayout(false); // the original is under the bilingual text: show the PDF first
+      window.__notoApi.jumpTo({ quote: text.slice(0, 160), page: n });
+    };
     sec.append(p);
     items.push({ id: p.id, text });
   });
   if (!paras.length) { const e = document.createElement('p'); e.className = 'muted'; e.textContent = L('v.noText'); sec.append(e); }
   await trState.translator?.add(items);
+}
+
+/** Pane beside the PDF, or bilingual text over the whole width (each original paragraph, then its translation). */
+function setLayout(inline, sync = true) {
+  trState.inline = inline;
+  document.body.classList.toggle('trInline', inline);
+  $('trBody').classList.toggle('inline', inline);
+  const swap = $('trSwap');
+  swap.textContent = L(inline ? 'v.trToSide' : 'v.trToInline');
+  swap.title = L(inline ? 'v.trToSideTip' : 'v.trToInlineTip');
+  dispatchEvent(new Event('resize'));
+  if (sync && trState.on) syncPane(viewer.currentPageNumber, true);
 }
 
 function syncPane(n, force) {
@@ -453,6 +469,7 @@ eventBus.on('pagechanging', (e) => syncPane(e.pageNumber));
 $('trBody').addEventListener('wheel', () => { trState.follow = false; clearTimeout(trState.followTimer); trState.followTimer = setTimeout(() => (trState.follow = true), 4000); }, { passive: true });
 $('translate').onclick = () => setTranslate(!trState.on);
 $('trClose').onclick = () => setTranslate(false);
+$('trSwap').onclick = () => setLayout(!trState.inline);
 $('trBoth').onchange = (e) => $('trBody').classList.toggle('both', e.target.checked);
 addEventListener('keydown', (e) => { if (e.altKey && e.shiftKey && e.code === 'KeyT') { e.preventDefault(); setTranslate(!trState.on); } });
 

@@ -52,6 +52,16 @@
     #trBody p.failed { color: var(--danger); font-size: 13px; }
     #trBody p .src { display: none; }
     #trBody.both p .src { display: block; color: var(--ink-3); font-size: 12.5px; line-height: 1.55; margin-bottom: 3px; font-family: var(--serif); }
+    .trHead button.swap { font-size: 12px; line-height: 1.4; color: var(--accent); border: 1px solid var(--line); padding: 2px 9px; }
+    /* Bilingual text: the pane takes the whole width, each original paragraph followed by its translation. */
+    body.tr.trInline #viewerContainer { right: 0; }
+    body.tr.trInline #trPane { width: 100%; border-left: 0; }
+    body.tr.trInline .trBoth { display: none; }
+    #trBody.inline { padding: 8px max(22px, calc((100% - 760px) / 2)) 40vh; }
+    #trBody.inline h4 { font-size: 13px; margin-top: 10px; }
+    #trBody.inline p .src { display: block; color: var(--ink); font: 16px/1.75 var(--serif); margin-bottom: 4px; }
+    #trBody.inline p .tx { display: block; color: var(--ink-2); border-left: 3px solid var(--accent-bg); padding-left: 10px; }
+    #trBody.inline p.loading::after { display: block; padding-left: 13px; }
     #shade { position: absolute; inset: 44px 0 0 0; z-index: 4; cursor: crosshair; display: none; background: rgba(29,36,51,.06); }
     body.capturing #shade { display: block; }
     #box { position: fixed; border: 2px solid #8b5cf6; background: rgba(139,92,246,.14); display: none; pointer-events: none; }
@@ -78,7 +88,7 @@
   </div>
   <div id="viewerContainer" tabindex="0"><div id="viewer" class="pdfViewer"></div></div>
   <aside id="trPane" class="noto-noselect" data-i18n-aria="v.trAria" hidden>
-    <div class="trHead"><span id="trLang"></span><span id="trCount" class="muted"></span><label class="trBoth"><input type="checkbox" id="trBoth"> <span data-i18n="v.trBoth"></span></label><button id="trClose" data-i18n-title="v.trClose">×</button></div>
+    <div class="trHead"><span id="trLang"></span><span id="trCount" class="muted"></span><label class="trBoth"><input type="checkbox" id="trBoth"> <span data-i18n="v.trBoth"></span></label><button id="trSwap" class="swap"></button><button id="trClose" data-i18n-title="v.trClose">×</button></div>
     <div id="trBody"></div>
   </aside>
   <div id="shade"><div id="hint" data-i18n="v.hint"></div></div>

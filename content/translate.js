@@ -7,6 +7,7 @@
   const { isViewer, L, docKey, shadow, mount } = N;
 
   // ---------- bilingual page translation (web pages; the PDF reader has its own pane) ----------
+  // Translations go under each paragraph, or into a pane beside the page (settings.translateLayout 'side').
 
   /** Same contract as lib/client.js streamLLM, but through the service worker (content scripts can't reach the model). */
   function streamBG(req, { onDelta, onThink, onDone, onError }) {
@@ -29,7 +30,7 @@
   const PH_SEL = 'math, mjx-container, .MathJax, .MathJax_Display, .katex, .ltx_Math, code, kbd, var, img, svg';
   const CJK_RE = /[぀-ヿ㐀-鿿가-힯]/g;
 
-  let tr = null; // { translator, io, mo, items: Map, pill, lang }
+  let tr = null; // { translator, io, mo, items: Map, pill, lang, side, pane }
 
   function alreadyInTarget(text, lang) {
     const letters = text.replace(/[\s\d\p{P}\p{S}]/gu, '').length || 1;
@@ -90,12 +91,13 @@
       const src = trSource(el);
       if (src.text.replace(/\{\{\d+\}\}/g, '').trim().length < 6) { el.dataset.notoTr = 'skip'; continue; }
       const id = 't' + (++tr.seq);
+      el.dataset.notoTr = id;
+      if (tr.side) { tr.items.set(id, { el, span: paneRow(el), clones: src.clones }); batch.push({ id, text: src.text }); continue; }
       const span = document.createElement('span');
       span.className = 'noto-tr loading';
       span.dataset.loading = L('tr.loading');
       span.lang = '';
       el.appendChild(span);
-      el.dataset.notoTr = id;
       tr.items.set(id, { el, span, clones: src.clones });
       batch.push({ id, text: src.text });
     }
@@ -106,7 +108,9 @@
     const it = tr?.items.get(id);
     if (!it) return;
     const { span, clones } = it;
-    span.className = 'noto-tr';
+    it.ok = true;
+    if (tr.side) span.parentElement.classList.remove('loading');
+    else span.className = 'noto-tr';
     span.textContent = '';
     for (const part of text.split(/(\{\{\d+\}\})/)) {
       const m = /^\{\{(\d+)\}\}$/.exec(part);
@@ -122,7 +126,8 @@
     if (!(await translateGate(s))) return false;
     const lang = s.translateLang || s.language || (globalThis.NotoI18n.lang === 'zh' ? '繁體中文' : 'English');
     const prov = (s.providers || []).find((p) => p.id === (s.translateProviderId || s.activeProviderId)) || {};
-    tr = { lang, items: new Map(), seq: 0 };
+    tr = { lang, items: new Map(), seq: 0, side: s.translateLayout === 'side' };
+    if (tr.side) paneOpen();
     tr.translator = new NotoTr.Translator({
       stream: streamBG,
       lang,
@@ -132,7 +137,8 @@
       onError: (id, msg) => {
         const it = tr?.items.get(id);
         if (!it) return;
-        it.span.className = 'noto-tr failed';
+        if (tr.side) it.span.parentElement.className = 'it failed';
+        else it.span.className = 'noto-tr failed';
         it.span.textContent = '(' + L('tr.failed', { msg: String(msg).split('\n')[0].slice(0, 120) }) + ')';
         tr.lastError = msg;
       },
@@ -158,8 +164,122 @@
     document.querySelectorAll('.noto-tr').forEach((e) => e.remove());
     document.querySelectorAll('[data-noto-tr]').forEach((e) => delete e.dataset.notoTr);
     tr.pill?.remove();
+    if (tr.pane) paneClose();
     tr = null;
     return false;
+  }
+
+  // ---------- the pane beside the page ----------
+
+  const PANE_W = 'clamp(300px, 38vw, 520px)';
+
+  function paneOpen() {
+    const st = document.createElement('style');
+    st.textContent = `
+      .trpane { position: fixed; top: 0; right: 0; bottom: 0; width: ${PANE_W}; display: flex; flex-direction: column; background: #fbfaf7; color: #23283a;
+        border-left: 1px solid #e3dfd5; box-shadow: -8px 0 30px rgba(10,15,30,.08); font-size: 14.5px; line-height: 1.75; }
+      .trpane header { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-bottom: 1px solid #e3dfd5; font-size: 13px; }
+      .trpane header b { color: #7c3aed; }
+      .trpane header .n { flex: 1; color: #8a8fa0; font-size: 12px; font-variant-numeric: tabular-nums; }
+      .trpane header label { display: flex; align-items: center; gap: 4px; color: #5b6070; font-size: 12px; cursor: pointer; }
+      .trpane header button { all: unset; cursor: pointer; width: 26px; height: 26px; text-align: center; line-height: 26px; border-radius: 6px; font-size: 18px; color: #8a8fa0; }
+      .trpane header button:hover { background: rgba(124,58,237,.1); color: #23283a; }
+      .trpane .list { flex: 1; overflow-y: auto; padding: 6px 18px 40vh; }
+      .trpane .it { margin: 0 0 .7em; padding: 4px 8px; margin-left: -8px; border-radius: 7px; cursor: pointer; border-left: 3px solid transparent; }
+      .trpane .it:hover { background: rgba(124,58,237,.07); }
+      .trpane .it.cur { border-left-color: #8b5cf6; }
+      .trpane .it.loading .tx::before { content: attr(data-loading); color: #8a8fa0; font-size: 12.5px; }
+      .trpane .it.failed { color: #c2410c; font-size: 12.5px; }
+      .trpane .src { display: none; }
+      .trpane.both .src { display: block; color: #8a8fa0; font-size: 12.5px; line-height: 1.55; margin-bottom: 3px; }
+      @media (prefers-color-scheme: dark) {
+        .trpane { background: #151a24; color: #e6e9f0; border-left-color: #2a3142; }
+        .trpane header { border-bottom-color: #2a3142; }
+        .trpane header b { color: #b9a2ff; }
+        .trpane header button:hover { color: #fff; }
+      }
+      .trpill.side { left: calc((100vw - ${PANE_W}) / 2); }`;
+    const pane = document.createElement('aside');
+    pane.className = 'trpane';
+    pane.setAttribute('aria-label', L('tr.paneAria'));
+    const head = document.createElement('header');
+    const lang = document.createElement('b');
+    lang.textContent = '→ ' + tr.lang;
+    const n = document.createElement('span');
+    n.className = 'n';
+    const both = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.addEventListener('change', () => pane.classList.toggle('both', box.checked));
+    both.append(box, L('tr.both'));
+    const x = document.createElement('button');
+    x.textContent = '×';
+    x.title = L('tr.close');
+    x.addEventListener('click', trStop);
+    head.append(lang, n, both, x);
+    const list = document.createElement('div');
+    list.className = 'list';
+    pane.append(st, head, list);
+    shadow.appendChild(pane);
+    mount();
+    // Make room: the page moves left of the pane (fixed-position page elements stay where they are).
+    const root = document.documentElement;
+    tr.pane = { el: pane, list, n, rows: [], follow: true, followTimer: 0, margin: root.style.marginRight };
+    root.style.marginRight = PANE_W;
+    // The reader scrolls the translation themselves: stop following the page for a few seconds.
+    list.addEventListener('wheel', () => {
+      tr.pane.follow = false;
+      clearTimeout(tr.pane.followTimer);
+      tr.pane.followTimer = setTimeout(() => { if (tr?.pane) tr.pane.follow = true; }, 4000);
+    }, { passive: true });
+    tr.pane.onScroll = () => {
+      if (tr?.pane.raf) return;
+      tr.pane.raf = requestAnimationFrame(() => { if (tr?.pane) { tr.pane.raf = 0; paneSync(); } });
+    };
+    addEventListener('scroll', tr.pane.onScroll, { passive: true });
+  }
+
+  function paneClose() {
+    removeEventListener('scroll', tr.pane.onScroll);
+    tr.pane.el.remove();
+    document.documentElement.style.marginRight = tr.pane.margin;
+  }
+
+  /** A row in the pane for this paragraph, kept in page order; returns the element that will hold the translation. */
+  function paneRow(el) {
+    const row = document.createElement('div');
+    row.className = 'it loading';
+    row.title = L('tr.paraTip');
+    const src = document.createElement('div');
+    src.className = 'src';
+    src.textContent = el.textContent.replace(/\s+/g, ' ').trim().slice(0, 600);
+    const tx = document.createElement('div');
+    tx.className = 'tx';
+    tx.dataset.loading = L('tr.loading');
+    row.append(src, tx);
+    row.addEventListener('click', () => paneJump(el));
+    const { rows, list } = tr.pane;
+    const at = rows.findIndex((r) => el.compareDocumentPosition(r.el) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (at < 0) { rows.push({ el, row }); list.append(row); }
+    else { list.insertBefore(row, rows[at].row); rows.splice(at, 0, { el, row }); }
+    return tx;
+  }
+
+  /** Scroll the page to a paragraph and mark it for a moment. */
+  function paneJump(el) {
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.classList.add('noto-trflash');
+    setTimeout(() => el.classList.remove('noto-trflash'), 1800);
+  }
+
+  /** Mark the row of the first paragraph on screen and, unless the reader is scrolling the pane, bring it to the top. */
+  function paneSync() {
+    const { rows, list } = tr.pane;
+    const first = rows.find((r) => r.el.getBoundingClientRect().bottom > 60);
+    if (!first || first.row.classList.contains('cur')) return;
+    list.querySelectorAll('.it.cur').forEach((r) => r.classList.remove('cur'));
+    first.row.classList.add('cur');
+    if (tr.pane.follow) list.scrollTo({ top: first.row.offsetTop - 8, behavior: 'smooth' });
   }
 
   function trPill() {
@@ -193,6 +313,7 @@
       }
       tr.pill.append(off);
       tr.pill.prepend(st);
+      if (tr.side) tr.pill.classList.add('side');
       shadow.appendChild(tr.pill);
       mount();
     }
@@ -205,6 +326,7 @@
     const busy = t.pending > 0;
     n.textContent = L(busy ? 'tr.progress' : 'tr.done', { n: t.done }) + (t.failed ? L('tr.failedCount', { n: t.failed }) : '');
     n.title = tr.lastError || '';
+    if (tr.pane) { tr.pane.n.textContent = n.textContent; paneSync(); }
   }
 
   // ---------- consent: page text may only go to the cloud with the user's say-so ----------
@@ -284,13 +406,14 @@
   /** Read translated paragraphs aloud, original then translation, starting from the first one on screen. */
   function trRead() {
     if (N.isSpeaking()) { N.stopSpeaking(); return; }
-    const done = [...tr.items.values()].filter((it) => it.span.className === 'noto-tr' && it.span.textContent)
+    const done = [...tr.items.values()].filter((it) => it.ok && it.span.textContent)
       .sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
     const from = Math.max(0, done.findIndex((it) => it.el.getBoundingClientRect().bottom > 40));
     const pairs = done.slice(from).map((it) => {
       const r = document.createRange();
       r.setStart(it.el, 0);
-      r.setEndBefore(it.span);
+      if (tr.side) r.setEnd(it.el, it.el.childNodes.length);
+      else r.setEndBefore(it.span);
       return { orig: r, trans: it.span, transLang: langTag(tr.lang) };
     });
     if (!N.speakPairs(pairs)) notice(L('spk.none'));
